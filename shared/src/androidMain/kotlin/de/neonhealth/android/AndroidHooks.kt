@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 
 /** Android-spezifische Funktionen (Health Connect, Bluetooth, Hintergrund, Benachrichtigungen). */
 class AndroidHooks(private val ctx: Context) : PlatformHooks {
@@ -54,6 +56,57 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     override fun syncBand() { huawei.syncData() }
     override fun applyBandSetting(setting: de.neonhealth.platform.BandSetting) { huawei.applySetting(setting) }
     override fun forgetBandPairing() { huawei.forgetPairing() }
+
+    // ---------- Zifferblätter ----------
+
+    private val watchfacesFlow by lazy {
+        kotlinx.coroutines.flow.MutableStateFlow<List<de.neonhealth.platform.WatchfaceEntry>>(emptyList()).also { out ->
+            app.scope.launch { huawei.watchfaces.collect { list -> out.value = list.map { de.neonhealth.platform.WatchfaceEntry(it.uuid.toString(), it.name) } } }
+        }
+    }
+    override val watchfaces: StateFlow<List<de.neonhealth.platform.WatchfaceEntry>> get() = watchfacesFlow
+
+    private val watchfaceUploadFlow by lazy {
+        kotlinx.coroutines.flow.MutableStateFlow(de.neonhealth.platform.WatchfaceUpload()).also { out ->
+            app.scope.launch { huawei.uploadState.collect { s -> out.value = de.neonhealth.platform.WatchfaceUpload(s.running, s.progress, s.message) } }
+        }
+    }
+    override val watchfaceUpload: StateFlow<de.neonhealth.platform.WatchfaceUpload> get() = watchfaceUploadFlow
+
+    override fun refreshWatchfaces() { huawei.refreshWatchfaces() }
+    override fun activateWatchface(id: String) { runCatching { huawei.activateWatchface(java.util.UUID.fromString(id)) } }
+    override fun deleteWatchface(id: String) { runCatching { huawei.deleteWatchface(java.util.UUID.fromString(id)) } }
+
+    /** Wird von der Activity gesetzt: öffnet die Dateiauswahl (SAF). */
+    var watchfaceLauncher: (() -> Unit)? = null
+    override fun pickWatchfaceFile() { watchfaceLauncher?.invoke() }
+
+    /** Ergebnis der Dateiauswahl: Zifferblatt-Datei hochladen. */
+    fun onWatchfacePicked(uri: android.net.Uri) { huawei.uploadWatchface(uri) }
+
+    // ---------- Band-Display (Chatbox-Vorlage auf dem Band anzeigen) ----------
+
+    private var bandDisplayJob: kotlinx.coroutines.Job? = null
+    private var bandDisplayWatcherStarted = false
+
+    /** Startet/stoppt die regelmäßige Anzeige der Vorlage als Benachrichtigungstext am Band. */
+    override fun refreshBandDisplay() {
+        bandDisplayJob?.cancel()
+        if (!app.store.settings.value.bandDisplayEnabled) return
+        bandDisplayJob = app.scope.launch {
+            while (isActive) {
+                val st = app.store.settings.value
+                if (!st.bandDisplayEnabled) break
+                if (huawei.isReady) huawei.sendNotification("de.neonhealth.display", "NeonHealth", null, app.vr.renderTemplate(st.bandDisplayTemplate))
+                delay(st.bandDisplayIntervalSec.coerceAtLeast(10) * 1000L)
+            }
+        }
+        // Erneut starten, sobald das Band (neu) verbunden ist
+        if (!bandDisplayWatcherStarted) {
+            bandDisplayWatcherStarted = true
+            app.scope.launch { huawei.info.collect { i -> if (i.state == nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiSupportProvider.STATE_READY) refreshBandDisplay() } }
+        }
+    }
 
     // ---------- Kopplung per QR-Code ----------
 

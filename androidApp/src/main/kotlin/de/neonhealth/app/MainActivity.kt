@@ -31,6 +31,10 @@ class MainActivity : ComponentActivity() {
         hooks.refreshLiveService()
     }
 
+    private val watchfacePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION); hooks.onWatchfacePicked(it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -45,6 +49,7 @@ class MainActivity : ComponentActivity() {
                 setOrientationLocked(false)
             })
         }
+        hooks.watchfaceLauncher = { watchfacePicker.launch(arrayOf("*/*")) }
 
         onBackPressedDispatcher.addCallback(this) {
             if (!app.nav.back()) {
@@ -59,6 +64,8 @@ class MainActivity : ComponentActivity() {
             if (hooks.hasHealthPermissions()) hooks.importHealth(3)
             if (app.store.settings.value.syncPassword.isNotBlank()) app.sync.syncNow()
             app.checkReminders()
+            hooks.refreshBandDisplay()
+            if (hooks.isHuaweiBand()) hooks.refreshWatchfaces()
         }
 
         setContent { App(app) }
@@ -68,6 +75,7 @@ class MainActivity : ComponentActivity() {
         hooks.healthPermissionLauncher = null
         hooks.runtimePermissionLauncher = null
         hooks.qrLauncher = null
+        hooks.watchfaceLauncher = null
         super.onDestroy()
     }
 }

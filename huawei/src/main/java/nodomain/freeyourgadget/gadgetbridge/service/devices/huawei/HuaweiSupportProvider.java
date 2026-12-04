@@ -56,6 +56,9 @@ public class HuaweiSupportProvider {
         void onAlarms(Alarm[] alarms);
         void onDeviceEvent(GBDeviceEvent event);
         void onAsynchronousPacket(HuaweiPacket packet);
+        void onWatchfaces(java.util.List<nodomain.freeyourgadget.gadgetbridge.impl.GBDeviceApp> apps);
+        void onUploadProgress(int percent);
+        void onUploadDone(boolean success, String message);
         /** Grundeinrichtung abgeschlossen, weitere Abfragen sind jetzt möglich. */
         void onReady();
     }
@@ -75,6 +78,15 @@ public class HuaweiSupportProvider {
     private final HuaweiPacket.ParamsProvider paramsProvider = new HuaweiPacket.ParamsProvider();
     private final ResponseManager responseManager;
     private final HuaweiDualChannelHelper dualChannelHelper = new HuaweiDualChannelHelper();
+    private final HuaweiWatchfaceManager watchfaceManager = new HuaweiWatchfaceManager(this);
+    private final HuaweiUploadManager uploadManager = new HuaweiUploadManager(this);
+    public HuaweiWatchfaceManager getHuaweiWatchfaceManager() { return watchfaceManager; }
+    public HuaweiUploadManager getHuaweiUploadManager() { return uploadManager; }
+
+    /** Zifferblätter: an die Oberfläche weitergeben. */
+    public void setGbWatchFaces(java.util.List<nodomain.freeyourgadget.gadgetbridge.impl.GBDeviceApp> apps) {
+        listener.onWatchfaces(apps);
+    }
     private final HuaweiDataSyncNotificationPictures notificationPictures = new HuaweiDataSyncNotificationPictures();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SecureRandom random = new SecureRandom();
@@ -109,6 +121,11 @@ public class HuaweiSupportProvider {
     /** Wird von {@link AsynchronousResponse} aufgerufen. */
     void onAsynchronousPacket(HuaweiPacket packet) {
         listener.onAsynchronousPacket(packet);
+    }
+
+    /** Wird von {@link AsynchronousResponse} aufgerufen, wenn ein Datei-Upload nicht gelesen werden konnte. */
+    void onUploadDone(boolean success, String message) {
+        listener.onUploadDone(success, message);
     }
 
     // ------------------------------------------------------------------

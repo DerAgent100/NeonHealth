@@ -168,6 +168,58 @@ fun BandScreen(app: AppContainer) {
             Row("⏰", "Wecker", "werden mit den NeonHealth-Erinnerungen verwaltet", onClick = { app.nav.go(Screen.SettingsReminders) })
         }
 
+        if (info.isHuawei) {
+            SectionTitle("Band-Display")
+            NeonCard(Modifier.fillMaxWidth()) {
+                Row("🖥️", "Werte auf dem Band anzeigen", "nutzt dieselbe Vorlage wie die VRChat-Chatbox",
+                    trailing = { NeonSwitch(s.bandDisplayEnabled) { v -> app.store.updateSettings { it.copy(bandDisplayEnabled = v) }; app.hooks.refreshBandDisplay() } })
+                if (s.bandDisplayEnabled) {
+                    Spacer(Modifier.height(8.dp))
+                    var tpl by remember(s.bandDisplayTemplate) { mutableStateOf(s.bandDisplayTemplate) }
+                    NeonField(tpl, { tpl = it }, "Vorlage (z. B. {hr}, {steps}, {sleep_score})", singleLine = false)
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Sub("Alle ${s.bandDisplayIntervalSec} s", Modifier.weight(1f))
+                        Box(Modifier.width(90.dp)) {
+                            GhostButton("Speichern") { app.store.updateSettings { it.copy(bandDisplayTemplate = tpl) }; app.hooks.refreshBandDisplay() }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("Zifferblätter")
+            NeonCard(Modifier.fillMaxWidth()) {
+                val faces by app.hooks.watchfaces.collectAsState()
+                val upload by app.hooks.watchfaceUpload.collectAsState()
+                Row("📥", "Neues Zifferblatt hochladen", "eigene .hwt-Datei wählen", onClick = { if (!upload.running) app.hooks.pickWatchfaceFile() })
+                if (upload.running || upload.message.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    if (upload.running) {
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.track)) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth((upload.progress / 100f).coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(c.accent))
+                        }
+                    }
+                    Sub(upload.message.ifBlank { "${upload.progress} %" }, Modifier.padding(top = 4.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                GhostButton("⟳ Liste aktualisieren") { app.hooks.refreshWatchfaces() }
+                if (faces.isEmpty()) {
+                    Sub("Noch keine eigenen Zifferblätter geladen.", Modifier.padding(top = 10.dp))
+                } else {
+                    faces.forEachIndexed { i, f ->
+                        Divider()
+                        Row("⌚", f.name,
+                            trailing = {
+                                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    GhostButton("Aktiv", Modifier.width(70.dp)) { app.hooks.activateWatchface(f.id) }
+                                    Text("✕", color = c.accent2, fontSize = 16.sp, modifier = Modifier.clickable { app.hooks.deleteWatchface(f.id) }.padding(6.dp))
+                                }
+                            })
+                    }
+                }
+            }
+        }
+
         SectionTitle("Daten")
         NeonCard(Modifier.fillMaxWidth(), padding = 14.dp) {
             Row("📦", "Huawei-Export importieren", "alte Daten aus Huawei Health übernehmen", onClick = { app.nav.go(Screen.HuaweiImport) })

@@ -159,6 +159,10 @@ data class Settings(
     val notifyApps: List<String> = emptyList(),
     /** Letzter Datenabruf direkt vom Huawei-Band. */
     val bandLastSync: Long = 0,
+    // Band-Display: zeigt Live-Werte als Benachrichtigungstext am Band (gleiche Vorlage wie VRChat-Chatbox)
+    val bandDisplayEnabled: Boolean = false,
+    val bandDisplayTemplate: String = "♥ {hr} bpm\n👣 {steps} Schritte",
+    val bandDisplayIntervalSec: Int = 30,
     // VRChat
     val vrEnabled: Boolean = false,
     val oscRoute: OscRoute = OscRoute.VIA_PC,

@@ -31,6 +31,11 @@ enum class BandSetting { HEART_RATE_AUTO, SPO2_AUTO, STRESS_AUTO, TRUSLEEP, LIFT
 
 data class AppEntry(val packageName: String, val label: String)
 
+/** Ein auf dem Band installiertes Zifferblatt. */
+data class WatchfaceEntry(val id: String, val name: String)
+
+data class WatchfaceUpload(val running: Boolean = false, val progress: Int = 0, val message: String = "")
+
 data class BandDevice(val name: String, val address: String, val hasHrService: Boolean, val rssi: Int)
 
 /** Plattform-spezifische Funktionen. Desktop nutzt die leeren Standardwerte. */
@@ -58,6 +63,18 @@ interface PlatformHooks {
     fun syncBand() {}
     fun applyBandSetting(setting: BandSetting) {}
     fun forgetBandPairing() {}
+
+    // ---------- Zifferblätter (nur Android/Huawei) ----------
+    val watchfaces: StateFlow<List<WatchfaceEntry>> get() = MutableStateFlow(emptyList())
+    val watchfaceUpload: StateFlow<WatchfaceUpload> get() = MutableStateFlow(WatchfaceUpload())
+    fun refreshWatchfaces() {}
+    fun activateWatchface(id: String) {}
+    fun deleteWatchface(id: String) {}
+    /** Öffnet die Dateiauswahl; die gewählte Datei wird automatisch hochgeladen. */
+    fun pickWatchfaceFile() {}
+
+    /** Startet/stoppt die regelmäßige Anzeige der Band-Display-Vorlage; nach Änderung der Einstellung aufrufen. */
+    fun refreshBandDisplay() {}
     /** Kopplung über den QR-Code am Band (Kamera). */
     val canScanQr: Boolean get() = false
     fun scanBandQr() {}

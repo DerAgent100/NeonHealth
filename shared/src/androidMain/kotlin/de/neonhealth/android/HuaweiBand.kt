@@ -381,6 +381,64 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     }
 
     // ------------------------------------------------------------------
+    // Zifferblätter: Liste, aktivieren, löschen, hochladen
+    // ------------------------------------------------------------------
+
+    data class WatchfaceEntry(val uuid: java.util.UUID, val name: String)
+
+    val watchfaces = MutableStateFlow<List<WatchfaceEntry>>(emptyList())
+    val uploadState = MutableStateFlow(WatchfaceUploadState())
+    data class WatchfaceUploadState(val running: Boolean = false, val progress: Int = 0, val message: String = "")
+
+    override fun onWatchfaces(apps: List<nodomain.freeyourgadget.gadgetbridge.impl.GBDeviceApp>) {
+        watchfaces.value = apps.map { WatchfaceEntry(it.uuid, it.name) }
+    }
+
+    override fun onUploadProgress(percent: Int) {
+        uploadState.value = uploadState.value.copy(running = true, progress = percent)
+    }
+
+    override fun onUploadDone(success: Boolean, message: String) {
+        uploadState.value = WatchfaceUploadState(running = false, progress = if (success) 100 else 0, message = message)
+        if (success) refreshWatchfaces()
+    }
+
+    /** Liste der installierten Zifferblätter vom Band holen. */
+    fun refreshWatchfaces() {
+        val p = provider ?: return
+        if (!isReady) return
+        runCatching { GetWatchfacesList(p).doPerform() }.onFailure { Log.w(TAG, "Zifferblatt-Liste fehlgeschlagen", it) }
+    }
+
+    fun activateWatchface(uuid: java.util.UUID) { provider?.getHuaweiWatchfaceManager()?.setWatchface(uuid) }
+    fun deleteWatchface(uuid: java.util.UUID) { provider?.getHuaweiWatchfaceManager()?.deleteWatchface(uuid) }
+
+    /** Lädt eine .hwt-Zifferblatt-Datei (vom Nutzer per Dateiauswahl gewählt) aufs Band. */
+    fun uploadWatchface(uri: android.net.Uri) {
+        val p = provider ?: return
+        if (!isReady) { uploadState.value = WatchfaceUploadState(message = "Band nicht verbunden"); return }
+        val um = p.getHuaweiUploadManager()
+        val helper = nodomain.freeyourgadget.gadgetbridge.util.UriHelper.get(uri, ctx)
+        val data = nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager.UploadDataFile(helper)
+        if (data.getSHA256() == null) { uploadState.value = WatchfaceUploadState(message = "Datei konnte nicht gelesen werden"); return }
+        val info = nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager.FileUploadInfo()
+        info.fileType = nodomain.freeyourgadget.gadgetbridge.devices.huawei.packets.FileUpload.Filetype.watchface
+        info.fileName = p.getHuaweiWatchfaceManager().randomName
+        info.setUploadData(data)
+        info.fileUploadCallback = object : nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager.FileUploadCallback {
+            override fun onUploadStart() { uploadState.value = WatchfaceUploadState(running = true, message = "Übertragung läuft …") }
+            override fun onUploadProgress(progress: Int) { uploadState.value = uploadState.value.copy(progress = progress) }
+            override fun onUploadComplete() { uploadState.value = WatchfaceUploadState(running = false, progress = 100, message = "Zifferblatt übertragen"); refreshWatchfaces() }
+            override fun onError(code: Int) { uploadState.value = WatchfaceUploadState(message = "Fehler beim Hochladen (Code $code)") }
+        }
+        um.fileUploadInfo = info
+        uploadState.value = WatchfaceUploadState(running = true, message = "Anfrage wird gesendet …")
+        runCatching { SendFileUploadInfo(p, um).doPerform() }.onFailure {
+            uploadState.value = WatchfaceUploadState(message = "Fehler: ${it.message}")
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Einstellungen und Benachrichtigungen ans Band
     // ------------------------------------------------------------------
 
