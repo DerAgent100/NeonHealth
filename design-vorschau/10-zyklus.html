@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Zyklus-Kalender (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --period: #f472b6; --fertile: #22d3ee; --ovu: #a78bfa; --luteal: #6366f1;
+           --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d; --on-period: #07070d;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --card2: #f6f7fb; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6;
+               --track: #e3e5ef; --accent: #0891b2; --accent2: #db2777; --period: #db2777; --fertile: #0891b2; --on-accent: #fff; --on-period: #fff; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .chips span { font-size: 12px; padding: 6px 10px; border-radius: 999px; border: var(--border); color: var(--muted); }
+  .chips span.on { border-color: var(--period); color: var(--period); background: rgba(244,114,182,.08); }
+  .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--period); color: var(--on-period); font: inherit; font-weight: 700; font-size: 14px; }
+  .btn.ghost { background: transparent; border: var(--border); color: var(--text); }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
+  .cal .h { font-size: 11px; color: var(--muted); }
+  .cal .d { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-family: var(--num); }
+  .d.p { background: var(--period); color: var(--on-period); }
+  .d.pp { border: 2px dashed var(--period); color: var(--period); }
+  .d.f { background: rgba(34,211,238,.16); color: var(--fertile); }
+  .d.o { background: var(--ovu); color: #07070d; }
+  .d.t { outline: 2px solid var(--text); outline-offset: 1px; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 10: Zyklus-Kalender</h1>
+    <p>Periode und Symptome von Hand eintragen, die App berechnet Zyklus- und Periodenlänge aus deinen Einträgen und sagt die nächste Periode und das fruchtbare Fenster voraus.
+       Vorhersagen sind Schätzungen – nicht zur Verhütung geeignet. Der Bereich lässt sich in den Einstellungen ausblenden.</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Zyklus-Ring</h2>
+      <p class="desc">Ein Ring zeigt den ganzen Zyklus mit seinen Phasen, der Punkt markiert heute. Groß in der Mitte: wie lange bis zur nächsten Periode. Darunter schnelles Eintragen.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Zyklus</h1></div>
+        <div class="card" style="display:grid;place-items:center">
+          <svg width="240" height="240" viewBox="0 0 240 240">
+            <circle cx="120" cy="120" r="100" fill="none" stroke="var(--track)" stroke-width="18"/>
+            <circle cx="120" cy="120" r="100" fill="none" stroke="var(--period)" stroke-width="18" stroke-dasharray="112 628" transform="rotate(-90 120 120)"/>
+            <circle cx="120" cy="120" r="100" fill="none" stroke="var(--fertile)" stroke-width="18" stroke-dasharray="135 628" stroke-dashoffset="-224" transform="rotate(-90 120 120)"/>
+            <circle cx="120" cy="120" r="100" fill="none" stroke="var(--ovu)" stroke-width="22" stroke-dasharray="22 628" stroke-dashoffset="-314" transform="rotate(-90 120 120)"/>
+            <circle cx="120" cy="120" r="100" fill="none" stroke="var(--luteal)" stroke-width="18" stroke-opacity=".5" stroke-dasharray="270 628" stroke-dashoffset="-358" transform="rotate(-90 120 120)"/>
+            <circle cx="164" cy="210" r="11" fill="var(--text)"/>
+            <text x="120" y="102" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="Segoe UI">Tag 12 von 28</text>
+            <text x="120" y="142" text-anchor="middle" font-size="40" fill="var(--text)" font-family="Consolas,monospace" font-weight="700">16</text>
+            <text x="120" y="164" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="Segoe UI">Tage bis zur Periode</text>
+          </svg>
+          <div class="legend"><span><i style="background:var(--period)"></i>Periode</span><span><i style="background:var(--fertile)"></i>fruchtbar</span><span><i style="background:var(--ovu)"></i>Eisprung</span><span><i style="background:var(--luteal)"></i>Lutealphase</span></div>
+        </div>
+        <div class="card">
+          <span class="label">Heute eintragen</span>
+          <div class="chips"><span>🩸 leicht</span><span>🩸 mittel</span><span>🩸 stark</span><span class="on">🤕 Krämpfe</span><span>😮‍💨 müde</span><span>🙂 Stimmung</span></div>
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">Periode beginnt</button><button class="btn ghost">Periode endet</button></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Monatskalender</h2>
+      <p class="desc">Klassischer Kalender: eingetragene Periodentage gefüllt, vorhergesagte gestrichelt, fruchtbare Tage farbig hinterlegt. Tag antippen zum Eintragen.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Zyklus</h1></div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><span class="label">Dezember 2026</span><span class="sub" style="margin:0">‹ ›</span></div>
+          <div class="cal">
+            <span class="h">M</span><span class="h">D</span><span class="h">M</span><span class="h">D</span><span class="h">F</span><span class="h">S</span><span class="h">S</span>
+            <span></span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d t">4</span><span class="d f">5</span><span class="d f">6</span>
+            <span class="d f">7</span><span class="d o">8</span><span class="d f">9</span><span class="d f">10</span><span class="d">11</span><span class="d">12</span><span class="d">13</span>
+            <span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d pp">20</span>
+            <span class="d pp">21</span><span class="d pp">22</span><span class="d pp">23</span><span class="d pp">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span>
+            <span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span>
+          </div>
+          <div class="legend"><span><i style="background:var(--period)"></i>Periode</span><span><i style="border:2px dashed var(--period);background:transparent"></i>vorhergesagt</span><span><i style="background:rgba(34,211,238,.4)"></i>fruchtbar</span><span><i style="background:var(--ovu)"></i>Eisprung</span></div>
+        </div>
+        <div class="card row" style="justify-content:space-between">
+          <div><div class="label">Nächste Periode</div><div class="num" style="font-size:22px;margin-top:4px">20. Dez</div><div class="sub">in 16 Tagen</div></div>
+          <div style="text-align:right"><div class="label">Ø Zyklus</div><div class="num" style="font-size:22px;margin-top:4px">28 T</div><div class="sub">Periode Ø 5 T</div></div>
+        </div>
+        <div class="card">
+          <span class="label">Fr, 4. Dez</span>
+          <div class="chips"><span>🩸 Blutung</span><span class="on">🤕 Krämpfe</span><span>🤯 Kopfschmerz</span><span>😮‍💨 müde</span><span>+ Notiz</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · Verlauf &amp; Statistik</h2>
+      <p class="desc">Für den Überblick über Monate: jeder vergangene Zyklus als Balken (Periode farbig), dazu Durchschnitt, Schwankung und häufigste Symptome. Verknüpft mit Schlaf und Puls.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Zyklus</h1></div>
+        <div class="card row" style="justify-content:space-between">
+          <div><div class="label">Aktuell</div><div class="num" style="font-size:24px;margin-top:4px">Tag 12</div><div class="sub">Follikelphase</div></div>
+          <div style="text-align:right"><div class="label">Periode in</div><div class="num" style="font-size:24px;margin-top:4px;color:var(--period)">16 T</div></div>
+        </div>
+        <div class="card">
+          <span class="label">Letzte 6 Zyklen</span>
+          <div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:10px;font-size:12px">
+            <span class="sub" style="margin:0">Nov</span><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;width:93%"><span style="flex:5;background:var(--period)"></span><span style="flex:23;background:var(--track)"></span></div><span class="num" style="font-size:12px">28</span>
+            <span class="sub" style="margin:0">Okt</span><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;width:100%"><span style="flex:6;background:var(--period)"></span><span style="flex:24;background:var(--track)"></span></div><span class="num" style="font-size:12px">30</span>
+            <span class="sub" style="margin:0">Sep</span><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;width:90%"><span style="flex:5;background:var(--period)"></span><span style="flex:22;background:var(--track)"></span></div><span class="num" style="font-size:12px">27</span>
+            <span class="sub" style="margin:0">Aug</span><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;width:93%"><span style="flex:4;background:var(--period)"></span><span style="flex:24;background:var(--track)"></span></div><span class="num" style="font-size:12px">28</span>
+            <span class="sub" style="margin:0">Jul</span><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;width:97%"><span style="flex:5;background:var(--period)"></span><span style="flex:24;background:var(--track)"></span></div><span class="num" style="font-size:12px">29</span>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center">
+            <div><div class="num" style="font-size:20px">28,4</div><div class="sub">Ø Zyklus</div></div>
+            <div><div class="num" style="font-size:20px">5,0</div><div class="sub">Ø Periode</div></div>
+            <div><div class="num" style="font-size:20px">±1,1</div><div class="sub">Schwankung</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <span class="label">Zusammenhänge</span>
+          <div class="sub" style="margin-top:8px;color:var(--text)">☾ In den 3 Tagen vor der Periode schläfst du im Schnitt 24 min weniger.</div>
+          <div class="sub" style="margin-top:6px;color:var(--text)">♥ Ruhepuls in der Lutealphase +3 bpm.</div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+</script>
+</body>
+</html>

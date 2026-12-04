@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Training mit GPS (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --warn: #facc15; --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+           --map: #0d1420; --street: #1c2638; --z1: #64748b; --z2: #22d3ee; --z3: #4ade80; --z4: #facc15; --z5: #f472b6;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --card2: #f6f7fb; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6;
+               --track: #e3e5ef; --accent: #0891b2; --accent2: #db2777; --good: #16a34a; --on-accent: #fff; --map: #e8ecf3; --street: #ffffff; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; position: relative; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .unit { font-size: 12px; color: var(--muted); margin-left: 3px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
+  .head b { font-size: 18px; font-weight: 600; }
+  .rec { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: rgba(244,114,182,.14); color: var(--accent2); font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+  .rec i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric .num { font-size: 26px; display: block; margin-top: 4px; }
+  .zones { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; margin-top: 8px; }
+  .zones span { display: block; height: 100%; }
+  .controls { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 16px; }
+  .cbtn { width: 64px; height: 64px; border-radius: 50%; border: none; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+  .cbtn.pause { background: var(--card2); color: var(--text); border: var(--border); }
+  .cbtn.stop { background: var(--accent2); color: #fff; width: 76px; height: 76px; font-size: 24px; }
+  .cbtn.lap { background: var(--card2); color: var(--text); border: var(--border); font-size: 13px; }
+  .map { background: var(--map); position: relative; overflow: hidden; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mapnote { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 8: Training mit GPS (während der Aufzeichnung)</h1>
+    <p>Puls kommt live vom Band 8, Strecke per GPS vom Handy. Die Karte ist hier nur schematisch gezeichnet – in der App kommt eine kostenlose OpenStreetMap-Karte.
+       Vorher: Sportart wählen (Laufen, Gehen, Radfahren, Wandern …), nachher: Zusammenfassung mit Karte, Zwischenzeiten und Puls-Zonen.</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Große Kennzahlen</h2>
+      <p class="desc">Zahlen zuerst, gut ablesbar beim Laufen: Zeit riesig, darunter Distanz, Tempo, Puls mit Zone. Kleine Karte als Streifen.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>18:12</span><span>GPS ● 62 %</span></div>
+        <div class="head"><b>🏃 Laufen</b><span class="rec"><i></i>Aufnahme</span></div>
+        <div style="text-align:center;margin:6px 0 14px"><span class="label">Dauer</span><div class="num" style="font-size:64px;line-height:1.1">32:18</div></div>
+        <div class="grid2">
+          <div class="card metric"><span class="label">Distanz</span><span class="num">5,24<span class="unit">km</span></span></div>
+          <div class="card metric"><span class="label">Tempo</span><span class="num">6:10<span class="unit">/km</span></span></div>
+          <div class="card metric" style="border-color:var(--z4)"><span class="label">Puls</span><span class="num" style="color:var(--accent2)">152<span class="unit">bpm</span></span><span class="sub" style="color:var(--z4)">Zone 4 · Schwelle</span></div>
+          <div class="card metric"><span class="label">Kalorien</span><span class="num">386<span class="unit">kcal</span></span></div>
+        </div>
+        <div class="card map" style="height:110px;margin-top:10px;padding:0">
+          <svg viewBox="0 0 320 110" preserveAspectRatio="none">
+            <path d="M0 30 H320 M0 75 H320 M60 0 V110 M170 0 V110 M260 0 V110" stroke="var(--street)" stroke-width="8"/>
+            <path d="M20 90 L60 75 L60 30 L120 30 L170 45 L170 75 L230 75 L260 50" fill="none" stroke="#f472b6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="260" cy="50" r="6" fill="#22d3ee"/>
+          </svg>
+        </div>
+        <div class="controls"><button class="cbtn lap">Runde</button><button class="cbtn stop">■</button><button class="cbtn pause">❚❚</button></div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Karte im Vordergrund</h2>
+      <p class="desc">Die Strecke steht im Mittelpunkt: Karte über die halbe Höhe, unten eine Leiste mit vier Werten und den Knöpfen. Gut fürs Radfahren und Wandern.</p>
+      <div class="phone"><div class="screen" style="padding:0">
+        <div class="map" style="height:390px">
+          <svg viewBox="0 0 340 390" preserveAspectRatio="none">
+            <path d="M0 80 H340 M0 200 H340 M0 320 H340 M70 0 V390 M180 0 V390 M290 0 V390 M0 380 L340 120" stroke="var(--street)" stroke-width="10"/>
+            <path d="M40 350 L70 320 L70 200 L180 200 L180 80 L290 80 L290 200 L240 240" fill="none" stroke="#f472b6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="240" cy="240" r="8" fill="#22d3ee"/>
+            <circle cx="240" cy="240" r="16" fill="#22d3ee33"/>
+          </svg>
+          <div style="position:absolute;top:0;left:0;right:0;padding:10px 16px" class="status"><span>18:12</span><span>GPS ●</span></div>
+          <div style="position:absolute;top:40px;left:16px" class="rec"><i></i>🚴 Radfahren · Aufnahme</div>
+          <span class="mapnote">© OpenStreetMap</span>
+        </div>
+        <div style="padding:14px 16px">
+          <div class="grid2">
+            <div><span class="label">Dauer</span><div class="num" style="font-size:24px">48:05</div></div>
+            <div><span class="label">Distanz</span><div class="num" style="font-size:24px">17,8<span class="unit">km</span></div></div>
+            <div><span class="label">Ø Tempo</span><div class="num" style="font-size:24px">22,2<span class="unit">km/h</span></div></div>
+            <div><span class="label">Puls</span><div class="num" style="font-size:24px;color:var(--accent2)">138<span class="unit">bpm</span></div></div>
+          </div>
+          <div class="zones"><span style="flex:1;background:var(--z1)"></span><span style="flex:3;background:var(--z2)"></span><span style="flex:4;background:var(--z3)"></span><span style="flex:1.5;background:var(--z4)"></span><span style="flex:.3;background:var(--z5)"></span></div>
+          <div class="controls"><button class="cbtn pause">❚❚</button><button class="cbtn stop">■</button><button class="cbtn lap">⌖</button></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · Puls-Zonen im Fokus</h2>
+      <p class="desc">Für gezieltes Training: großer Puls-Ring mit aktueller Zone, Zeit pro Zone als Balken, darunter die übrigen Werte. Karte nur als kleines Feld.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>18:12</span><span>GPS ● 62 %</span></div>
+        <div class="head"><b>🏃 Laufen</b><span class="rec"><i></i>32:18</span></div>
+        <div style="display:grid;place-items:center;margin:4px 0 10px">
+          <svg width="220" height="220" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="92" fill="none" stroke="var(--track)" stroke-width="16"/>
+            <circle cx="110" cy="110" r="92" fill="none" stroke="var(--z1)" stroke-width="16" stroke-dasharray="104 578" transform="rotate(-90 110 110)"/>
+            <circle cx="110" cy="110" r="92" fill="none" stroke="var(--z2)" stroke-width="16" stroke-dasharray="104 578" stroke-dashoffset="-116" transform="rotate(-90 110 110)"/>
+            <circle cx="110" cy="110" r="92" fill="none" stroke="var(--z3)" stroke-width="16" stroke-dasharray="104 578" stroke-dashoffset="-232" transform="rotate(-90 110 110)"/>
+            <circle cx="110" cy="110" r="92" fill="none" stroke="var(--z4)" stroke-width="20" stroke-dasharray="104 578" stroke-dashoffset="-348" transform="rotate(-90 110 110)"/>
+            <circle cx="110" cy="110" r="92" fill="none" stroke="var(--z5)" stroke-width="16" stroke-dasharray="104 578" stroke-dashoffset="-464" transform="rotate(-90 110 110)"/>
+            <text x="110" y="112" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="54" fill="var(--accent2)">152</text>
+            <text x="110" y="140" text-anchor="middle" font-family="Segoe UI" font-size="13" fill="var(--z4)">Zone 4 · Schwelle</text>
+          </svg>
+        </div>
+        <div class="card">
+          <span class="label">Zeit pro Zone</span>
+          <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin-top:8px;font-size:12px">
+            <span class="sub" style="margin:0">Z5</span><div style="height:7px;border-radius:4px;background:var(--z5);width:6%"></div><span class="num" style="font-size:12px">0:42</span>
+            <span class="sub" style="margin:0">Z4</span><div style="height:7px;border-radius:4px;background:var(--z4);width:45%"></div><span class="num" style="font-size:12px">9:58</span>
+            <span class="sub" style="margin:0">Z3</span><div style="height:7px;border-radius:4px;background:var(--z3);width:70%"></div><span class="num" style="font-size:12px">14:20</span>
+            <span class="sub" style="margin:0">Z2</span><div style="height:7px;border-radius:4px;background:var(--z2);width:28%"></div><span class="num" style="font-size:12px">5:31</span>
+            <span class="sub" style="margin:0">Z1</span><div style="height:7px;border-radius:4px;background:var(--z1);width:8%"></div><span class="num" style="font-size:12px">1:47</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <div class="card" style="flex:1"><span class="label">Distanz</span><div class="num" style="font-size:20px">5,24</div></div>
+          <div class="card" style="flex:1"><span class="label">Tempo</span><div class="num" style="font-size:20px">6:10</div></div>
+          <div class="card map" style="flex:1;padding:0;min-height:62px">
+            <svg viewBox="0 0 100 62" preserveAspectRatio="none"><path d="M10 50 L30 40 L30 15 L60 15 L75 30 L90 20" fill="none" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="controls"><button class="cbtn pause">❚❚</button><button class="cbtn stop">■</button></div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+</script>
+</body>
+</html>

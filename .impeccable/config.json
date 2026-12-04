@@ -83,6 +83,69 @@
         ],
         "createdAt": "2026-12-04T12:51:48.011Z",
         "reason": "Claude decided: flagged elements are the simulated window frame and Windows-style title bar caption buttons, which sit flush by platform convention"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/07-band.html"
+        ],
+        "createdAt": "2026-12-04T13:55:17.211Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/08-training.html"
+        ],
+        "createdAt": "2026-12-04T13:57:50.849Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/09-blutdruck.html"
+        ],
+        "createdAt": "2026-12-04T14:00:10.136Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/10-zyklus.html"
+        ],
+        "createdAt": "2026-12-04T14:01:58.322Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "design-vorschau/11-erfolge-atem.html"
+        ],
+        "createdAt": "2026-12-04T14:03:27.819Z",
+        "reason": "User confirmed: chose style B 'Neon & Dunkel', described as neon with light glow"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/11-erfolge-atem.html"
+        ],
+        "createdAt": "2026-12-04T14:03:49.863Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/12-startseite-neu.html"
+        ],
+        "createdAt": "2026-12-04T14:08:36.914Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
       }
     ]
   }

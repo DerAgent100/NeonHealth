@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Erfolge &amp; Atemübung</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 20px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .rowtitle { max-width: 1200px; margin: 26px auto 14px; font-size: 18px; font-weight: 700; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .variant h2 { font-size: 16px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; min-height: 38px; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --warn: #facc15; --gold: #fbbf24; --violet: #a78bfa;
+           --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+           width: 360px; height: 720px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); }
+  .screen { height: 100%; overflow: hidden; padding: 0 16px 20px; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .bar b { display: block; height: 100%; border-radius: 3px; }
+
+  /* Abzeichen */
+  .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .badge { text-align: center; font-size: 11px; color: var(--muted); }
+  .badge .b { width: 70px; height: 70px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: var(--card2); border: 2px solid var(--border); }
+  .badge.got .b { border-color: var(--gold); box-shadow: 0 0 12px rgba(251,191,36,.35); }
+  .badge.got { color: var(--text); }
+  .badge.lock .b { filter: grayscale(1); opacity: .45; }
+  .quest { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: var(--border); font-size: 14px; }
+  .quest:first-of-type { border-top: none; }
+  .chk { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); display: grid; place-items: center; font-size: 13px; flex: none; }
+  .chk.on { background: var(--good); border-color: var(--good); color: #07070d; }
+
+  /* Atem */
+  .breath { display: grid; place-items: center; height: 330px; position: relative; }
+  .pulse { width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(34,211,238,.35), rgba(34,211,238,.05)); border: 2px solid var(--accent);
+           display: grid; place-items: center; animation: breathe 8s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(.62); } 50% { transform: scale(1); } }
+  .phase { position: absolute; text-align: center; }
+  .chips { display: flex; gap: 7px; flex-wrap: wrap; }
+  .chips span { font-size: 12px; padding: 6px 10px; border-radius: 999px; border: var(--border); color: var(--muted); }
+  .chips span.on { border-color: var(--accent); color: var(--accent); background: rgba(34,211,238,.08); }
+  .btn { width: 100%; padding: 13px; border-radius: 10px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; font-size: 15px; }
+  .btn.ghost { background: transparent; border: var(--border); color: var(--text); }
+  .dotmove { offset-path: path("M 20 20 H 200 V 200 H 20 Z"); animation: box 16s linear infinite; }
+  @keyframes box { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 11: Erfolge &amp; Atemübung</h1>
+    <p>Oben drei Varianten für <b>Erfolge</b> (Abzeichen, Serien, Wochenbericht), unten drei für die <b>Atemübung</b> (geführt, mit Live-Puls vom Band 8). Beide getrennt wählbar.</p>
+  </div>
+
+  <div class="rowtitle">Erfolge</div>
+  <div class="variants">
+    <div class="variant">
+      <h2>E1 · Abzeichen-Wand</h2>
+      <p class="desc">Serie oben, darunter alle Abzeichen: verdiente leuchten golden, offene sind grau mit Fortschritt.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Erfolge</h1></div>
+        <div class="card row" style="justify-content:space-between">
+          <div><div class="label">Aktuelle Serie</div><div class="num" style="font-size:28px;margin-top:4px">🔥 12 Tage</div><div class="sub">Schrittziel jeden Tag erreicht</div></div>
+          <div style="text-align:right"><div class="label">Rekord</div><div class="num" style="font-size:20px;margin-top:4px">21</div></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="label">Abzeichen</span><span class="sub" style="margin:0">9 / 24</span></div>
+          <div class="badges">
+            <div class="badge got"><div class="b">👣</div>10.000er</div>
+            <div class="badge got"><div class="b">💧</div>Wasser-Profi</div>
+            <div class="badge got"><div class="b">☾</div>7 gute Nächte</div>
+            <div class="badge got"><div class="b">🌅</div>Frühaufsteher</div>
+            <div class="badge lock"><div class="b">🏃</div>100 km Laufen<div class="bar"><b style="width:62%;background:var(--accent)"></b></div></div>
+            <div class="badge lock"><div class="b">🧘</div>30× Atmen<div class="bar"><b style="width:30%;background:var(--accent)"></b></div></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="variant">
+      <h2>E2 · Wochenbericht</h2>
+      <p class="desc">Jeden Montag eine Zusammenfassung: Ringe pro Bereich, Höhepunkte der Woche, neu verdiente Abzeichen.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Deine Woche</h1></div>
+        <div class="card">
+          <span class="label">28. Nov – 4. Dez</span>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:12px">
+            <div><svg width="58" height="58"><circle cx="29" cy="29" r="23" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="29" cy="29" r="23" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="122 145" stroke-linecap="round" transform="rotate(-90 29 29)"/></svg><div class="sub">Schritte</div></div>
+            <div><svg width="58" height="58"><circle cx="29" cy="29" r="23" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="29" cy="29" r="23" fill="none" stroke="var(--violet)" stroke-width="6" stroke-dasharray="110 145" stroke-linecap="round" transform="rotate(-90 29 29)"/></svg><div class="sub">Schlaf</div></div>
+            <div><svg width="58" height="58"><circle cx="29" cy="29" r="23" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="29" cy="29" r="23" fill="none" stroke="var(--good)" stroke-width="6" stroke-dasharray="90 145" stroke-linecap="round" transform="rotate(-90 29 29)"/></svg><div class="sub">Wasser</div></div>
+            <div><svg width="58" height="58"><circle cx="29" cy="29" r="23" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="29" cy="29" r="23" fill="none" stroke="var(--accent2)" stroke-width="6" stroke-dasharray="145 145" stroke-linecap="round" transform="rotate(-90 29 29)"/></svg><div class="sub">Training</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <span class="label">Höhepunkte</span>
+          <div class="sub" style="color:var(--text);margin-top:8px">🏆 Bester Schritt-Tag: 16.240 (Mittwoch)</div>
+          <div class="sub" style="color:var(--text);margin-top:6px">☾ Ø Schlaf 7:13 h – 18 min mehr als letzte Woche</div>
+          <div class="sub" style="color:var(--text);margin-top:6px">🏃 3 Trainings, 14,2 km</div>
+        </div>
+        <div class="card">
+          <span class="label">Neu verdient</span>
+          <div class="row" style="margin-top:10px;gap:14px">
+            <div class="badge got" style="width:auto"><div class="b" style="width:54px;height:54px;font-size:22px">🌅</div>Frühaufsteher</div>
+            <div class="badge got" style="width:auto"><div class="b" style="width:54px;height:54px;font-size:22px">☾</div>7 gute Nächte</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="variant">
+      <h2>E3 · Level &amp; Tagesaufgaben</h2>
+      <p class="desc">Spielerisch: Punkte für erledigte Tagesaufgaben, Level steigt. Passt zum Gaming-Stil.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Erfolge</h1></div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><div><span class="label">Level</span><div class="num" style="font-size:34px;color:var(--accent)">7</div></div><div style="text-align:right"><span class="sub">1.240 / 1.500 XP</span><div class="sub">🔥 Serie 12 Tage</div></div></div>
+          <div class="bar" style="height:10px;border-radius:5px"><b style="width:83%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></b></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><span class="label">Heute</span><span class="sub" style="margin:0">3 / 5 · +60 XP</span></div>
+          <div style="margin-top:6px">
+            <div class="quest"><span class="chk on">✓</span><span style="flex:1">10.000 Schritte</span><span class="num" style="font-size:12px;color:var(--gold)">+20</span></div>
+            <div class="quest"><span class="chk on">✓</span><span style="flex:1">7 h geschlafen</span><span class="num" style="font-size:12px;color:var(--gold)">+20</span></div>
+            <div class="quest"><span class="chk on">✓</span><span style="flex:1">Tageseintrag</span><span class="num" style="font-size:12px;color:var(--gold)">+20</span></div>
+            <div class="quest"><span class="chk"></span><span style="flex:1">2,5 L Wasser</span><span class="num" style="font-size:12px;color:var(--muted)">+20</span></div>
+            <div class="quest"><span class="chk"></span><span style="flex:1">Atemübung</span><span class="num" style="font-size:12px;color:var(--muted)">+20</span></div>
+          </div>
+        </div>
+        <div class="card"><span class="label">Abzeichen</span><div class="row" style="margin-top:10px;gap:8px;font-size:24px">👣 💧 ☾ 🌅 <span style="opacity:.35">🏃 🧘</span></div></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="rowtitle">Atemübung</div>
+  <div class="variants">
+    <div class="variant">
+      <h2>A1 · Atmender Kreis</h2>
+      <p class="desc">Ein Kreis wächst beim Einatmen und schrumpft beim Ausatmen (läuft hier animiert). Live-Puls darunter.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Atmen</h1><span class="num" style="font-size:14px;color:var(--muted)">2:14</span></div>
+        <div class="breath"><div class="pulse"></div><div class="phase"><div style="font-size:22px;font-weight:600">Einatmen</div><div class="sub">4 Sekunden</div></div></div>
+        <div class="card row" style="justify-content:space-between">
+          <div><span class="label">Puls jetzt</span><div class="num" style="font-size:26px;color:var(--accent2)">68</div></div>
+          <div style="text-align:right"><span class="label">zu Beginn</span><div class="num" style="font-size:26px;color:var(--muted)">79</div></div>
+        </div>
+        <button class="btn ghost">Beenden</button>
+      </div></div>
+    </div>
+
+    <div class="variant">
+      <h2>A2 · Box-Atmung</h2>
+      <p class="desc">Ein Punkt läuft um ein Quadrat: jede Seite eine Phase (4 s ein – halten – aus – halten). Klar strukturiert.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Box-Atmung</h1></div>
+        <div style="display:grid;place-items:center;height:330px;position:relative">
+          <svg width="240" height="240" viewBox="0 0 220 220" style="overflow:visible">
+            <rect x="20" y="20" width="180" height="180" rx="14" fill="none" stroke="var(--track)" stroke-width="6"/>
+            <path d="M20 20 H200" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+            <circle class="dotmove" r="10" fill="var(--accent)"/>
+            <text x="110" y="12" text-anchor="middle" font-size="12" fill="var(--muted)">einatmen</text>
+            <text x="214" y="112" font-size="12" fill="var(--muted)" transform="rotate(90 214 112)" text-anchor="middle">halten</text>
+            <text x="110" y="220" text-anchor="middle" font-size="12" fill="var(--muted)">ausatmen</text>
+            <text x="6" y="112" font-size="12" fill="var(--muted)" transform="rotate(-90 6 112)" text-anchor="middle">halten</text>
+            <text x="110" y="118" text-anchor="middle" font-size="40" font-family="Consolas,monospace" font-weight="700" fill="var(--text)">3</text>
+          </svg>
+        </div>
+        <div class="card"><div class="row" style="justify-content:space-between"><span class="label">Runde 5 / 10</span><span class="num" style="font-size:16px;color:var(--accent2)">♥ 70</span></div><div class="bar"><b style="width:50%;background:var(--accent)"></b></div></div>
+        <button class="btn ghost">Pause</button>
+      </div></div>
+    </div>
+
+    <div class="variant">
+      <h2>A3 · Auswahl + Puls-Verlauf</h2>
+      <p class="desc">Startseite der Übung: Muster und Dauer wählen, dazu wie sich dein Puls bei den letzten Übungen verändert hat.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Atmen</h1></div>
+        <div class="card">
+          <span class="label">Muster</span>
+          <div class="chips" style="margin-top:10px"><span class="on">Ruhig 4-6</span><span>Box 4-4-4-4</span><span>4-7-8 Einschlafen</span><span>Energie 2-2</span></div>
+          <div class="label" style="margin-top:14px">Dauer</div>
+          <div class="chips" style="margin-top:10px"><span>1 min</span><span class="on">3 min</span><span>5 min</span><span>10 min</span></div>
+        </div>
+        <div class="card">
+          <span class="label">Puls bei den letzten Übungen</span>
+          <svg viewBox="0 0 300 100" width="100%" height="100" style="margin-top:8px">
+            <path d="M0 22 L60 30 L120 46 L180 58 L240 66 L300 70" fill="none" stroke="var(--accent2)" stroke-width="2.5"/>
+          </svg>
+          <div class="sub">Im Schnitt sinkt dein Puls während einer Übung um <b style="color:var(--good)">9 bpm</b>.</div>
+        </div>
+        <button class="btn">Starten</button>
+        <div class="sub" style="text-align:center;margin-top:8px">Erinnerung täglich um 21:30 · ändern</div>
+      </div></div>
+    </div>
+  </div>
+</body>
+</html>

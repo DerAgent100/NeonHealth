@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Band-Verwaltung (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --warn: #facc15; --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --card2: #f6f7fb; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6;
+               --track: #e3e5ef; --accent: #0891b2; --accent2: #db2777; --good: #16a34a; --warn: #b45309; --on-accent: #fff; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .card.list { padding: 4px 14px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .section { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 18px 2px 8px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: var(--border); font-size: 14px; }
+  .item:first-child { border-top: none; }
+  .item .t { flex: 1; }
+  .item .v { font-size: 13px; color: var(--muted); }
+  .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--card2); flex: none; font-size: 15px; }
+  .sw { width: 42px; height: 24px; border-radius: 12px; background: var(--track); position: relative; flex: none; border: none; cursor: pointer; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .sw.on { background: var(--accent); }
+  .sw.on::after { left: 21px; background: var(--on-accent); }
+  .pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(74,222,128,.13); color: var(--good); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .btn.ghost { background: transparent; border: var(--border); color: var(--text); }
+
+  /* Band-Grafik (schematisch, kein Original-Design) */
+  .bandimg { width: 46px; height: 74px; border-radius: 14px; background: linear-gradient(180deg, #1f1f33, #10101a); border: 2px solid #33334d; position: relative; flex: none; }
+  .bandimg::before { content: ""; position: absolute; left: 7px; right: 7px; top: 10px; bottom: 10px; border-radius: 8px; background: #000; border: 1px solid #22d3ee55; }
+  .bandimg::after { content: "♥ 72"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; color: #f472b6; font-family: Consolas, monospace; }
+  .battery { width: 30px; height: 14px; border: 2px solid var(--muted); border-radius: 3px; position: relative; display: inline-block; vertical-align: -2px; }
+  .battery::after { content: ""; position: absolute; left: 1px; top: 1px; bottom: 1px; width: 68%; background: var(--good); border-radius: 1px; }
+
+  /* Variante 2: Kacheln */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; min-height: 104px; display: flex; flex-direction: column; gap: 6px; }
+  .tile .ic { font-size: 20px; }
+  .tile b { font-size: 14px; font-weight: 600; }
+
+  /* Variante 3: Schnellschalter */
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .qs { background: var(--card); border: var(--border); border-radius: 12px; padding: 10px 4px; text-align: center; font-size: 11px; color: var(--muted); }
+  .qs .ic { font-size: 18px; display: block; margin-bottom: 4px; }
+  .qs.on { border-color: var(--accent); color: var(--accent); background: rgba(34,211,238,.08); }
+  .app { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: var(--border); font-size: 14px; }
+  .app:first-of-type { border-top: none; }
+  .app .a { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; flex: none; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 7: Band-Verwaltung (Band 8, Stil B)</h1>
+    <p>Erreichbar über die Band-Kachel auf der Startseite und über Einstellungen → Band. Inhalte: Verbindung &amp; Akku, Synchronisieren, Benachrichtigungen (Anrufe + App-Auswahl),
+       Wecker, Messungen (Puls, SpO₂, Stress, Schlaf), Display &amp; Gesten, Nicht stören, Huawei-Export importieren, Entkoppeln. Die Band-Grafik ist nur ein Platzhalter.</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Gerätekarte + Liste</h2>
+      <p class="desc">Oben eine Karte mit Band, Akku, Verbindung und „Jetzt synchronisieren“. Darunter alle Einstellungen als gruppierte Liste – wie die gewählten Einstellungen.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Band 8</h1></div>
+        <div class="card">
+          <div class="row">
+            <div class="bandimg"></div>
+            <div style="flex:1">
+              <div class="row" style="justify-content:space-between"><b style="font-size:16px">HUAWEI Band 8</b><span class="pill"><i></i>verbunden</span></div>
+              <div class="sub" style="margin-top:6px"><span class="battery"></span> <span class="num" style="font-size:13px;color:var(--text)">68 %</span> · Firmware 1.0.0.x</div>
+              <div class="sub">Zuletzt synchronisiert vor 3 min</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn">⟳ Synchronisieren</button><button class="btn ghost" style="width:auto;padding:12px 14px">Band finden</button></div>
+        </div>
+        <div class="section">Benachrichtigungen</div>
+        <div class="card list">
+          <div class="item"><span class="ico">📞</span><span class="t">Anrufe</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">💬</span><span class="t">Apps<div class="sub">WhatsApp, Discord, Telegram + 2</div></span><span class="v">›</span></div>
+        </div>
+        <div class="section">Messungen</div>
+        <div class="card list">
+          <div class="item"><span class="ico">♥</span><span class="t">Puls dauerhaft messen</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">🫁</span><span class="t">SpO₂ automatisch</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">😰</span><span class="t">Stress automatisch</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">☾</span><span class="t">Erweiterte Schlafanalyse</span><button class="sw on"></button></div>
+        </div>
+        <div class="section">Band</div>
+        <div class="card list">
+          <div class="item"><span class="ico">⏰</span><span class="t">Wecker</span><span class="v">2 aktiv ›</span></div>
+          <div class="item"><span class="ico">🌙</span><span class="t">Nicht stören</span><span class="v">23:00–07:00 ›</span></div>
+          <div class="item"><span class="ico">✋</span><span class="t">Handgelenk anheben</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">🔆</span><span class="t">Display &amp; Sprache</span><span class="v">›</span></div>
+        </div>
+        <div class="section">Daten</div>
+        <div class="card list">
+          <div class="item"><span class="ico">📦</span><span class="t">Huawei-Export importieren</span><span class="v">›</span></div>
+          <div class="item"><span class="ico">❤️</span><span class="t">In Health Connect schreiben</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">⛓️</span><span class="t" style="color:var(--accent2)">Band entkoppeln</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Kachel-Übersicht</h2>
+      <p class="desc">Passend zur Startseite: Gerätekarte oben, darunter jeder Bereich als Kachel mit kurzem Status. Antippen öffnet die jeweilige Unterseite.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Band 8</h1></div>
+        <div class="card" style="border-color:#f472b699">
+          <div class="row">
+            <div class="bandimg"></div>
+            <div style="flex:1">
+              <span class="pill"><i></i>verbunden</span>
+              <div style="margin-top:8px"><span class="num" style="font-size:28px">68</span><span class="sub"> % Akku</span></div>
+              <div class="sub">Sync vor 3 min · ca. 9 Tage Laufzeit</div>
+            </div>
+          </div>
+          <button class="btn" style="margin-top:12px">⟳ Jetzt synchronisieren</button>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="ic">🔔</span><b>Benachrichtigungen</b><span class="sub">Anrufe + 5 Apps</span></div>
+          <div class="tile"><span class="ic">⏰</span><b>Wecker</b><span class="sub">07:00 · Mo–Fr</span></div>
+          <div class="tile"><span class="ic">♥</span><b>Messungen</b><span class="sub">Puls, SpO₂, Stress an</span></div>
+          <div class="tile"><span class="ic">🌙</span><b>Nicht stören</b><span class="sub">23:00–07:00</span></div>
+          <div class="tile"><span class="ic">🔆</span><b>Display &amp; Gesten</b><span class="sub">Anheben an</span></div>
+          <div class="tile"><span class="ic">🏃</span><b>Training</b><span class="sub">Live-Puls senden</span></div>
+          <div class="tile"><span class="ic">📦</span><b>Huawei-Import</b><span class="sub">noch nicht</span></div>
+          <div class="tile"><span class="ic">⚙</span><b>Gerät</b><span class="sub">Info, Entkoppeln</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · Schnellschalter + App-Liste</h2>
+      <p class="desc">Wichtiges ohne Unterseiten: Status, eine Reihe Schnellschalter, direkt darunter die Benachrichtigungs-Apps zum Abhaken. Seltenes als kurze Liste unten.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Band 8</h1><span class="pill"><i></i>68 %</span></div>
+        <div class="card row" style="justify-content:space-between">
+          <div><div class="label">Verbindung</div><div class="sub" style="margin-top:4px;color:var(--text);font-size:14px">verbunden · Sync vor 3 min</div></div>
+          <button class="btn" style="width:auto;padding:9px 14px">⟳</button>
+        </div>
+        <div class="quick">
+          <div class="qs on"><span class="ic">♥</span>Dauer-Puls</div>
+          <div class="qs on"><span class="ic">🫁</span>SpO₂</div>
+          <div class="qs"><span class="ic">🌙</span>Nicht stören</div>
+          <div class="qs on"><span class="ic">✋</span>Anheben</div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><span class="label">Benachrichtigungen ans Band</span><span class="sub" style="margin:0">5 / 38 Apps</span></div>
+          <div style="margin-top:8px">
+            <div class="app"><span class="a" style="background:#16a34a">📞</span><span style="flex:1">Anrufe</span><button class="sw on"></button></div>
+            <div class="app"><span class="a" style="background:#22c55e">W</span><span style="flex:1">WhatsApp</span><button class="sw on"></button></div>
+            <div class="app"><span class="a" style="background:#6366f1">D</span><span style="flex:1">Discord</span><button class="sw on"></button></div>
+            <div class="app"><span class="a" style="background:#0ea5e9">T</span><span style="flex:1">Telegram</span><button class="sw on"></button></div>
+            <div class="app"><span class="a" style="background:#ef4444">G</span><span style="flex:1">Gmail</span><button class="sw"></button></div>
+            <div class="app"><span class="a" style="background:#f59e0b">I</span><span style="flex:1">Instagram</span><button class="sw"></button></div>
+          </div>
+          <div class="sub" style="text-align:center;margin-top:8px;color:var(--accent)">Alle Apps anzeigen ›</div>
+        </div>
+        <div class="card list">
+          <div class="item"><span class="t">Wecker</span><span class="v">2 aktiv ›</span></div>
+          <div class="item"><span class="t">Messungen &amp; Schlaf</span><span class="v">›</span></div>
+          <div class="item"><span class="t">Display &amp; Sprache</span><span class="v">›</span></div>
+          <div class="item"><span class="t">Huawei-Export importieren</span><span class="v">›</span></div>
+          <div class="item"><span class="t">Gerät &amp; Entkoppeln</span><span class="v">›</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+  document.querySelectorAll('.sw').forEach(s => s.addEventListener('click', () => s.classList.toggle('on')));
+  document.querySelectorAll('.qs').forEach(s => s.addEventListener('click', () => s.classList.toggle('on')));
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Startseite mit neuen Kacheln</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 24px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .variant h2 { font-size: 16px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; min-height: 38px; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --warn: #facc15; --gold: #fbbf24; --violet: #a78bfa;
+           --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+           width: 360px; height: 1180px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); }
+  .screen { padding: 0 14px 20px; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .top { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 14px; }
+  .top h1 { font-size: 22px; font-weight: 600; }
+  .ib { width: 36px; height: 36px; border-radius: 50%; border: var(--border); background: var(--card); display: grid; place-items: center; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .t { background: var(--card); border: var(--border); border-radius: 10px; padding: 12px; min-height: 96px; }
+  .t.w { grid-column: span 2; min-height: 0; }
+  .t.new { border-color: rgba(34,211,238,.55); }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .unit { font-size: 12px; color: var(--muted); margin-left: 2px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar b { display: block; height: 100%; border-radius: 3px; }
+  .sec { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 16px 2px 8px; }
+  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  .hero { border-color: rgba(244,114,182,.6); }
+  .newtag { font-size: 11px; color: var(--accent); margin-left: 4px; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 12: Startseite mit den neuen Kacheln (Handy)</h1>
+    <p>Neu: <b>Band</b> (Akku, Verbindung, Sync), <b>Training</b> (Start-Knopf), <b>Blutdruck</b>, <b>Zyklus</b>, <b>Level</b> (Tagesaufgaben) und <b>Atmen</b>.
+       Neue Kacheln sind hier mit cyanem Rand markiert (nur in der Vorschau). Welche Kacheln sichtbar sind, lässt sich später in den Einstellungen wählen (z. B. Zyklus ausblenden).</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Einfach angehängt</h2>
+      <p class="desc">Bisherige Startseite bleibt gleich, die neuen Kacheln kommen im selben Raster darunter.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="top"><div><div class="sub">Freitag, 4. Dezember</div><h1>Hallo</h1></div><div class="row"><span class="ib">⟳</span><span class="ib">⚙</span></div></div>
+        <div class="grid">
+          <div class="t w hero"><div class="row" style="justify-content:space-between"><span class="label">Live-Puls</span><span class="pill" style="background:rgba(74,222,128,.14);color:var(--good)">Band verbunden</span></div><div style="margin-top:6px"><span style="color:var(--accent2)">♥ </span><span class="num" style="font-size:40px">72</span><span class="unit">bpm</span></div></div>
+          <div class="t"><span class="label">Schritte</span><div class="num" style="font-size:20px;margin-top:8px">7.842</div><div class="sub">von 10.000</div></div>
+          <div class="t"><span class="label">Schlaf</span><div class="num" style="font-size:20px;margin-top:8px">7:12</div><div class="sub">Score 84</div></div>
+          <div class="t"><span class="label">Vitalwerte</span><div class="num" style="font-size:20px;margin-top:8px">32 · 97%</div><div class="sub">Stress · SpO₂</div></div>
+          <div class="t"><span class="label">Gewicht</span><div class="num" style="font-size:20px;margin-top:8px">78,4</div><div class="sub">▼ 0,3 kg</div></div>
+          <div class="t"><span class="label">Wasser</span><div class="num" style="font-size:20px;margin-top:8px">1,25 L</div></div>
+          <div class="t"><span class="label">Stimmung</span><div style="font-size:24px;margin-top:6px">🙂</div></div>
+          <div class="t new"><span class="label">Band 8</span><div class="row" style="margin-top:8px"><span class="num" style="font-size:20px">68 %</span></div><div class="sub">Sync vor 3 min</div></div>
+          <div class="t new"><span class="label">Training</span><div class="num" style="font-size:20px;margin-top:8px">5,2 km</div><div class="sub">gestern · ▶ Starten</div></div>
+          <div class="t new"><span class="label">Blutdruck</span><div class="num" style="font-size:20px;margin-top:8px">124/81</div><div class="sub" style="color:var(--good)">normal</div></div>
+          <div class="t new"><span class="label">Zyklus</span><div class="num" style="font-size:20px;margin-top:8px">Tag 12</div><div class="sub">Periode in 16 T</div></div>
+          <div class="t new"><span class="label">Level 7</span><div class="sub" style="margin-top:8px">3 / 5 Aufgaben</div><div class="bar"><b style="width:83%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></b></div></div>
+          <div class="t new"><span class="label">Atmen</span><div style="font-size:24px;margin-top:6px">🧘</div><div class="sub">3 min · Ruhig 4-6</div></div>
+          <div class="t"><span class="label">Ziele heute</span><div class="num" style="font-size:20px;margin-top:8px">3 / 5</div></div>
+          <div class="t w"><span class="label">VRChat OSC</span><div class="sub">Sendet über PC-App · Chatbox an</div></div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Band + Level oben</h2>
+      <p class="desc">Level und Serie sitzen klein im Kopf, Band-Status als schmale Leiste direkt unter dem Puls. Training groß mit Start-Knopf. Rest im Raster.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="top"><div><div class="sub">Freitag, 4. Dezember</div><h1>Hallo</h1></div><div class="row"><span class="pill" style="background:rgba(34,211,238,.13);color:var(--accent)">Lv 7 · 🔥12</span><span class="ib">⚙</span></div></div>
+        <div class="grid">
+          <div class="t w hero"><div class="row" style="justify-content:space-between"><span class="label">Live-Puls</span><span class="pill" style="background:rgba(34,211,238,.13);color:var(--accent)">OSC aktiv</span></div><div style="margin-top:6px"><span style="color:var(--accent2)">♥ </span><span class="num" style="font-size:40px">72</span><span class="unit">bpm</span></div></div>
+          <div class="t w new" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><span class="row"><span style="font-size:14px">⌚</span><span style="font-size:13px">Band 8 · <span class="num">68 %</span></span></span><span class="sub" style="margin:0">Sync vor 3 min ⟳</span></div></div>
+          <div class="t w new"><div class="row" style="justify-content:space-between"><div><span class="label">Training</span><div class="sub" style="margin-top:6px">Zuletzt: Laufen 5,2 km · gestern</div></div><span class="pill" style="background:var(--accent);color:var(--on-accent);font-size:13px;padding:8px 14px">▶ Starten</span></div></div>
+          <div class="t"><span class="label">Schritte</span><div class="num" style="font-size:20px;margin-top:8px">7.842</div><div class="sub">von 10.000</div></div>
+          <div class="t"><span class="label">Schlaf</span><div class="num" style="font-size:20px;margin-top:8px">7:12</div><div class="sub">Score 84</div></div>
+          <div class="t"><span class="label">Vitalwerte</span><div class="num" style="font-size:20px;margin-top:8px">32 · 97%</div></div>
+          <div class="t new"><span class="label">Blutdruck</span><div class="num" style="font-size:20px;margin-top:8px">124/81</div><div class="sub" style="color:var(--good)">normal</div></div>
+          <div class="t"><span class="label">Gewicht</span><div class="num" style="font-size:20px;margin-top:8px">78,4</div></div>
+          <div class="t"><span class="label">Wasser</span><div class="num" style="font-size:20px;margin-top:8px">1,25 L</div></div>
+          <div class="t new"><span class="label">Zyklus</span><div class="num" style="font-size:20px;margin-top:8px">Tag 12</div><div class="sub">Periode in 16 T</div></div>
+          <div class="t new"><span class="label">Atmen</span><div style="font-size:24px;margin-top:6px">🧘</div><div class="sub">Puls ↓ 9 bpm Ø</div></div>
+          <div class="t"><span class="label">Stimmung</span><div style="font-size:24px;margin-top:6px">🙂</div></div>
+          <div class="t new"><span class="label">Aufgaben</span><div class="num" style="font-size:20px;margin-top:8px">3 / 5</div><div class="sub">+60 XP heute</div></div>
+          <div class="t w"><span class="label">VRChat OSC</span><div class="sub">Sendet über PC-App · Chatbox an</div></div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · In Abschnitten</h2>
+      <p class="desc">Bei so vielen Kacheln gegliedert: Heute · Körper · Aktiv · Für dich. Jeder Abschnitt mit eigener Überschrift.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="top"><div><div class="sub">Freitag, 4. Dezember</div><h1>Hallo</h1></div><div class="row"><span class="ib">⟳</span><span class="ib">⚙</span></div></div>
+        <div class="grid">
+          <div class="t w hero"><div class="row" style="justify-content:space-between"><span class="label">Live-Puls</span><span class="pill" style="background:rgba(74,222,128,.14);color:var(--good)">Band 68 %</span></div><div style="margin-top:6px"><span style="color:var(--accent2)">♥ </span><span class="num" style="font-size:40px">72</span><span class="unit">bpm</span></div></div>
+        </div>
+        <div class="sec">Heute</div>
+        <div class="grid">
+          <div class="t"><span class="label">Schritte</span><div class="num" style="font-size:20px;margin-top:8px">7.842</div></div>
+          <div class="t"><span class="label">Schlaf</span><div class="num" style="font-size:20px;margin-top:8px">7:12</div></div>
+          <div class="t new"><span class="label">Level 7</span><div class="sub" style="margin-top:8px">3 / 5 Aufgaben</div><div class="bar"><b style="width:83%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></b></div></div>
+          <div class="t"><span class="label">Wasser</span><div class="num" style="font-size:20px;margin-top:8px">1,25 L</div></div>
+        </div>
+        <div class="sec">Körper</div>
+        <div class="grid">
+          <div class="t"><span class="label">Vitalwerte</span><div class="num" style="font-size:20px;margin-top:8px">32 · 97%</div></div>
+          <div class="t new"><span class="label">Blutdruck</span><div class="num" style="font-size:20px;margin-top:8px">124/81</div></div>
+          <div class="t"><span class="label">Gewicht</span><div class="num" style="font-size:20px;margin-top:8px">78,4</div></div>
+          <div class="t new"><span class="label">Zyklus</span><div class="num" style="font-size:20px;margin-top:8px">Tag 12</div></div>
+        </div>
+        <div class="sec">Aktiv</div>
+        <div class="grid">
+          <div class="t new"><span class="label">Training</span><div class="sub" style="margin-top:8px">▶ Starten</div><div class="sub">gestern 5,2 km</div></div>
+          <div class="t new"><span class="label">Atmen</span><div style="font-size:24px;margin-top:6px">🧘</div></div>
+        </div>
+        <div class="sec">Für dich</div>
+        <div class="grid">
+          <div class="t"><span class="label">Stimmung</span><div style="font-size:24px;margin-top:6px">🙂</div></div>
+          <div class="t new"><span class="label">Band 8</span><div class="num" style="font-size:20px;margin-top:8px">68 %</div></div>
+          <div class="t w"><span class="label">VRChat OSC</span><div class="sub">Sendet über PC-App</div></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</body>
+</html>
