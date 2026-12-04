@@ -1,0 +1,379 @@
+package de.neonhealth.android
+
+import android.annotation.SuppressLint
+import android.bluetooth.*
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import de.neonhealth.AppContainer
+import de.neonhealth.data.now
+import de.neonhealth.data.zone
+import de.neonhealth.huawei.Transport
+import de.neonhealth.model.HealthDay
+import de.neonhealth.model.HrPoint
+import de.neonhealth.model.SleepStage
+import de.neonhealth.platform.BandStatus
+import de.neonhealth.platform.LiveHr
+import kotlinx.coroutines.flow.MutableStateFlow
+import nodomain.freeyourgadget.gadgetbridge.GBApplication
+import nodomain.freeyourgadget.gadgetbridge.devices.huawei.HuaweiConstants
+import nodomain.freeyourgadget.gadgetbridge.devices.huawei.HuaweiPacket
+import nodomain.freeyourgadget.gadgetbridge.deviceevents.GBDeviceEvent
+import nodomain.freeyourgadget.gadgetbridge.deviceevents.GBDeviceEventBatteryInfo
+import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
+import nodomain.freeyourgadget.gadgetbridge.model.Alarm
+import nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiSupportProvider
+import nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.*
+import java.time.Instant
+import java.time.LocalDate
+import java.util.ArrayDeque
+import java.util.UUID
+import kotlin.math.roundToInt
+
+/** Zustand der Huawei-Direktverbindung für die Oberfläche. */
+data class HuaweiInfo(
+    val state: String = "",
+    val detail: String = "",
+    val battery: Int = -1,
+    val firmware: String = "",
+    val model: String = "",
+    val lastSync: Long = 0,
+    val syncing: Boolean = false,
+)
+
+/**
+ * Direkte Verbindung zum Huawei Band 8 (ersetzt Huawei Health).
+ * Eigener Code: Bluetooth-GATT-Transport und Übernahme der Daten in NeonHealth.
+ * Das Protokoll selbst kommt aus dem Modul `huawei` (Gadgetbridge, AGPL-3.0).
+ */
+@SuppressLint("MissingPermission")
+class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Transport, HuaweiSupportProvider.Listener {
+
+    companion object {
+        private const val TAG = "NeonHuawei"
+        private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+
+        /** Erkennt Huawei-Bänder/-Uhren am Bluetooth-Namen. */
+        fun isHuaweiName(name: String?): Boolean =
+            name != null && Regex("^(HUAWEI|HONOR) ", RegexOption.IGNORE_CASE).containsMatchIn(name.trim() + " ")
+    }
+
+    val info = MutableStateFlow(HuaweiInfo())
+
+    private val main = Handler(Looper.getMainLooper())
+    private val manager = ctx.getSystemService(BluetoothManager::class.java)
+    private var gatt: BluetoothGatt? = null
+    private var provider: HuaweiSupportProvider? = null
+    private var writeChar: BluetoothGattCharacteristic? = null
+    private var wantedAddress: String? = null
+
+    // Warteschlange für GATT-Operationen (Android erlaubt immer nur eine gleichzeitig)
+    private val queue = ArrayDeque<Transport.Op>()
+    private var busy = false
+    private val descriptorQueue = ArrayDeque<BluetoothGattDescriptor>()
+
+    // Sammelwerte während einer Datenübertragung
+    private val stepBuckets = HashMap<LocalDate, DayAcc>()
+    private val sleepSegments = mutableListOf<Triple<Int, Int, Byte>>()
+
+    private class DayAcc {
+        var steps = 0; var kcal = 0; var distance = 0
+        val hr = HashMap<Long, MutableList<Int>>()
+        val spo2 = mutableListOf<Int>()
+        var resting: Int? = null
+    }
+
+    // ------------------------------------------------------------------
+    // Verbinden / Trennen
+    // ------------------------------------------------------------------
+
+    fun connect(address: String, name: String) {
+        disconnect(keepWanted = false)
+        wantedAddress = address
+        GBApplication.init(ctx)
+        val device = GBDevice(address, name)
+        provider = HuaweiSupportProvider(ctx, device, this, this)
+        open(address)
+    }
+
+    private fun open(address: String) {
+        val dev = manager?.adapter?.getRemoteDevice(address) ?: return
+        app.bandStatus.value = BandStatus.CONNECTING
+        info.value = info.value.copy(state = "CONNECTING", detail = "Bluetooth verbindet …")
+        gatt = dev.connectGatt(ctx, false, gattCb, BluetoothDevice.TRANSPORT_LE)
+    }
+
+    fun disconnect(keepWanted: Boolean = false) {
+        if (!keepWanted) wantedAddress = null
+        gatt?.let { runCatching { it.disconnect(); it.close() } }
+        gatt = null
+        writeChar = null
+        synchronized(queue) { queue.clear(); busy = false }
+        app.bandStatus.value = BandStatus.OFF
+    }
+
+    /** Kopplungsdaten vergessen (vor erneutem Koppeln nach Werksreset des Bands). */
+    fun forgetPairing() { provider?.forgetPairing() }
+
+    private val gattCb = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            when (newState) {
+                BluetoothProfile.STATE_CONNECTED -> {
+                    info.value = info.value.copy(state = "CONNECTING", detail = "Dienste werden gelesen …")
+                    g.requestMtu(512)
+                }
+                BluetoothProfile.STATE_DISCONNECTED -> {
+                    g.close()
+                    if (gatt == g) gatt = null
+                    synchronized(queue) { queue.clear(); busy = false }
+                    val addr = wantedAddress
+                    if (addr != null) {
+                        app.bandStatus.value = BandStatus.RECONNECTING
+                        info.value = info.value.copy(state = "RECONNECTING", detail = "Verbindung verloren, verbinde neu …")
+                        main.postDelayed({ if (wantedAddress == addr && gatt == null) open(addr) }, 5_000)
+                    } else app.bandStatus.value = BandStatus.OFF
+                }
+            }
+        }
+
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            provider?.paramsProvider?.setMtu(mtu - 3)
+            g.discoverServices()
+        }
+
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            val svc = g.getService(HuaweiConstants.UUID_SERVICE_HUAWEI_SERVICE)
+            if (svc == null) {
+                fail("Kein Huawei-Dienst gefunden – ist das Band noch mit Huawei Health gekoppelt?")
+                return
+            }
+            writeChar = svc.getCharacteristic(HuaweiConstants.UUID_CHARACTERISTIC_HUAWEI_WRITE)
+            val read = svc.getCharacteristic(HuaweiConstants.UUID_CHARACTERISTIC_HUAWEI_READ)
+            if (writeChar == null || read == null) { fail("Huawei-Dienst unvollständig"); return }
+            g.setCharacteristicNotification(read, true)
+            read.getDescriptor(CCCD)?.let { descriptorQueue.add(it) }
+            // Standard-Pulsdienst auf derselben Verbindung (wenn „Herzfrequenz-Datenübertragung“ an ist)
+            g.getService(BleHeartRate.HR_SERVICE)?.getCharacteristic(BleHeartRate.HR_MEASUREMENT)?.let { hr ->
+                g.setCharacteristicNotification(hr, true)
+                hr.getDescriptor(CCCD)?.let { descriptorQueue.add(it) }
+            }
+            writeNextDescriptor(g)
+        }
+
+        override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            writeNextDescriptor(g)
+        }
+
+        override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
+            when (ch.uuid) {
+                HuaweiConstants.UUID_CHARACTERISTIC_HUAWEI_READ -> {
+                    val copy = value.copyOf()
+                    main.post { runCatching { provider?.onDataReceived(copy) }.onFailure { Log.w(TAG, "Paket fehlerhaft", it) } }
+                }
+                BleHeartRate.HR_MEASUREMENT -> BleHeartRate.parse(value)?.takeIf { it in 25..250 }?.let {
+                    app.onLiveHr(LiveHr(it, now(), "Band"))
+                }
+            }
+        }
+
+        override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            synchronized(queue) { busy = false }
+            pump()
+        }
+    }
+
+    private fun writeNextDescriptor(g: BluetoothGatt) {
+        val d = descriptorQueue.poll()
+        if (d != null) {
+            g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+        } else {
+            // Alle Benachrichtigungen aktiv → Anmeldung beim Band starten
+            main.post { provider?.startAuthentication() }
+        }
+    }
+
+    private fun fail(message: String) {
+        info.value = info.value.copy(state = "ERROR", detail = message)
+        Log.w(TAG, message)
+    }
+
+    // ------------------------------------------------------------------
+    // Transport für die Huawei-Anfragen
+    // ------------------------------------------------------------------
+
+    override fun submit(name: String, ops: List<Transport.Op>) {
+        synchronized(queue) { queue.addAll(ops) }
+        pump()
+    }
+
+    private fun pump() {
+        val g = gatt ?: return
+        val op: Transport.Op
+        synchronized(queue) {
+            if (busy) return
+            op = queue.poll() ?: return
+            busy = true
+        }
+        if (op.data == null) {
+            main.postDelayed({ synchronized(queue) { busy = false }; pump() }, op.sleepMs.toLong())
+            return
+        }
+        val ch = writeChar
+        if (ch == null) { synchronized(queue) { busy = false }; return }
+        val res = g.writeCharacteristic(ch, op.data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+        if (res != BluetoothStatusCodes.SUCCESS) {
+            // Später erneut versuchen
+            synchronized(queue) { queue.addFirst(op); busy = false }
+            main.postDelayed({ pump() }, 100)
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Daten holen
+    // ------------------------------------------------------------------
+
+    /** Holt Schlaf, Schritte/Puls/SpO₂ (Minutenwerte) und Tagessummen seit dem letzten Abgleich. */
+    fun syncData() {
+        val p = provider ?: return
+        if (info.value.state != HuaweiSupportProvider.STATE_READY) return
+        val last = app.store.settings.value.bandLastSync
+        val end = (now() / 1000).toInt()
+        val start = maxOf(((last / 1000) - 3 * 3600).toInt(), end - 7 * 86_400)
+        info.value = info.value.copy(syncing = true, detail = "Daten werden geholt …")
+        stepBuckets.clear(); sleepSegments.clear()
+        try {
+            val builder = p.createLeTransactionBuilder("Datenabruf")
+            val sleepReq = GetSleepDataCountRequest(p, builder, start, end)
+            val stepReq = GetStepDataCountRequest(p, start, end)
+            val totalsReq = GetFitnessTotalsRequest(p)
+            sleepReq.setFinalizeReq(object : Request.RequestCallback() {
+                override fun call() { runCatching { stepReq.doPerform() }.onFailure { finishSync(false) } }
+                override fun handleException(e: Request.ResponseParseException) { runCatching { stepReq.doPerform() } }
+            })
+            stepReq.setFinalizeReq(object : Request.RequestCallback() {
+                override fun call() { runCatching { totalsReq.doPerform() }.onFailure { finishSync(false) } }
+                override fun handleException(e: Request.ResponseParseException) { runCatching { totalsReq.doPerform() } }
+            })
+            totalsReq.setFinalizeReq(object : Request.RequestCallback() {
+                override fun call() { finishSync(true) }
+                override fun handleException(e: Request.ResponseParseException) { finishSync(false) }
+            })
+            sleepReq.doPerform()
+            builder.queue()
+        } catch (e: Exception) {
+            Log.w(TAG, "Datenabruf fehlgeschlagen", e)
+            finishSync(false)
+        }
+    }
+
+    private fun finishSync(ok: Boolean) {
+        flushToStore()
+        if (ok) app.store.updateSettings { it.copy(bandLastSync = now()) }
+        info.value = info.value.copy(syncing = false, lastSync = if (ok) now() else info.value.lastSync,
+            detail = if (ok) "Daten aktualisiert" else "Datenabruf unvollständig")
+    }
+
+    /** Gesammelte Werte in die NeonHealth-Tageswerte übernehmen (bestehende Werte anderer Quellen bleiben). */
+    private fun flushToStore() {
+        val t = now()
+        val existing = app.store.data.value.healthDays.associateBy { it.date }
+        val days = mutableMapOf<String, HealthDay>()
+        fun base(date: LocalDate): HealthDay = days[date.toString()] ?: existing[date.toString()] ?: HealthDay(date.toString(), updatedAt = t)
+
+        stepBuckets.forEach { (date, acc) ->
+            val b = base(date)
+            val points = acc.hr.toSortedMap().map { (k, v) -> HrPoint(k * 300_000, v.average().roundToInt()) }
+            val mergedPoints = (b.hrSamples.filter { p -> points.none { it.t == p.t } } + points).sortedBy { it.t }
+            val bpm = mergedPoints.map { it.bpm }
+            days[date.toString()] = b.copy(
+                steps = maxOf(b.steps ?: 0L, acc.steps.toLong()).takeIf { it > 0 } ?: b.steps,
+                kcal = if (acc.kcal > 0) maxOf(b.kcal ?: 0.0, acc.kcal.toDouble()) else b.kcal,
+                distanceM = if (acc.distance > 0) maxOf(b.distanceM ?: 0.0, acc.distance.toDouble()) else b.distanceM,
+                hrSamples = mergedPoints,
+                avgHr = bpm.takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: b.avgHr,
+                minHr = bpm.minOrNull() ?: b.minHr,
+                maxHr = bpm.maxOrNull() ?: b.maxHr,
+                restingHr = acc.resting ?: b.restingHr,
+                spo2 = acc.spo2.takeIf { it.isNotEmpty() }?.average() ?: b.spo2,
+                updatedAt = t,
+            )
+        }
+
+        // Schlaf: Abschnitte zu Nächten zusammenfassen (Lücke > 2 h = neue Nacht), Nacht zählt zum Aufwach-Tag
+        val segs = sleepSegments.sortedBy { it.first }
+        val nights = mutableListOf<MutableList<Triple<Int, Int, Byte>>>()
+        segs.forEach { s -> if (nights.isEmpty() || s.first - nights.last().last().second > 7_200) nights += mutableListOf(s) else nights.last() += s }
+        nights.forEach { night ->
+            val stages = night.map { (s, e, type) ->
+                SleepStage(s * 1000L, e * 1000L, when (type.toInt()) { 0x07 -> 2; 0x06 -> 1; else -> 1 })
+            }
+            val endDate = Instant.ofEpochSecond(night.last().second.toLong()).atZone(zone).toLocalDate()
+            val b = base(endDate)
+            fun mins(stage: Int) = stages.filter { it.stage == stage }.sumOf { (it.end - it.start) / 60_000 }.toInt()
+            days[endDate.toString()] = b.copy(
+                sleepStart = stages.first().start, sleepEnd = stages.last().end,
+                sleepMin = mins(1) + mins(2), deepMin = mins(2), lightMin = mins(1), remMin = 0, awakeMin = 0,
+                sleepStages = stages, updatedAt = t,
+            )
+        }
+        if (days.isNotEmpty()) app.store.importHealth(days.values.toList(), emptyList(), emptyList())
+    }
+
+    // ------------------------------------------------------------------
+    // Rückmeldungen der Steuerklasse
+    // ------------------------------------------------------------------
+
+    override fun onConnectionState(state: String, detail: String) {
+        info.value = info.value.copy(state = state, detail = detail)
+        app.bandStatus.value = when (state) {
+            HuaweiSupportProvider.STATE_READY -> BandStatus.CONNECTED
+            HuaweiSupportProvider.STATE_ERROR -> BandStatus.RECONNECTING
+            else -> BandStatus.CONNECTING
+        }
+    }
+
+    override fun onReady() {
+        provider?.device?.let { d ->
+            info.value = info.value.copy(model = d.model ?: "", firmware = d.firmwareVersion ?: "", battery = d.batteryLevel)
+        }
+        syncData()
+    }
+
+    override fun onBattery(percent: Int) { info.value = info.value.copy(battery = percent) }
+
+    override fun onDeviceEvent(event: GBDeviceEvent) {
+        if (event is GBDeviceEventBatteryInfo && event.batteryIndex == 0 && event.level >= 0) {
+            info.value = info.value.copy(battery = event.level)
+        }
+    }
+
+    override fun onTotals(steps: Int, calories: Int, distanceMeters: Int) {
+        val today = LocalDate.now()
+        val acc = stepBuckets.getOrPut(today) { DayAcc() }
+        acc.steps = maxOf(acc.steps, steps); acc.kcal = maxOf(acc.kcal, calories); acc.distance = maxOf(acc.distance, distanceMeters)
+    }
+
+    override fun onStepSample(timestamp: Int, steps: Int, calories: Int, distance: Int, spo2: Int, heartRate: Int, restingHeartRate: Int) {
+        val date = Instant.ofEpochSecond(timestamp.toLong()).atZone(zone).toLocalDate()
+        val acc = stepBuckets.getOrPut(date) { DayAcc() }
+        acc.steps += steps.coerceAtLeast(0); acc.kcal += calories.coerceAtLeast(0); acc.distance += distance.coerceAtLeast(0)
+        if (heartRate in 25..250) acc.hr.getOrPut(timestamp * 1000L / 300_000) { mutableListOf() } += heartRate
+        if (spo2 in 70..100) acc.spo2 += spo2
+        if (restingHeartRate in 25..150) acc.resting = minOf(acc.resting ?: restingHeartRate, restingHeartRate)
+    }
+
+    override fun onSleepActivities(data: List<Triple<Int, Int, Byte>>, source: Byte) {
+        sleepSegments += data
+    }
+
+    override fun onAlarms(alarms: Array<out Alarm>) { /* Wecker-Anzeige folgt in der Band-Verwaltung */ }
+
+    override fun onAsynchronousPacket(packet: HuaweiPacket) {
+        Log.d(TAG, "Unaufgefordertes Paket: Dienst ${packet.serviceId} Befehl ${packet.commandId}")
+    }
+
+    /** Zugriff für Benachrichtigungen und Einstellungen. */
+    val supportProvider: HuaweiSupportProvider? get() = provider
+    val isReady: Boolean get() = info.value.state == HuaweiSupportProvider.STATE_READY
+}

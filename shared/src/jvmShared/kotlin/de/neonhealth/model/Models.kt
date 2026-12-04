@@ -144,6 +144,8 @@ data class Settings(
     val bandActive: Boolean = false,
     val bandName: String = "",
     val lastHealthImport: Long = 0,
+    /** Letzter Datenabruf direkt vom Huawei-Band. */
+    val bandLastSync: Long = 0,
     // VRChat
     val vrEnabled: Boolean = false,
     val oscRoute: OscRoute = OscRoute.VIA_PC,

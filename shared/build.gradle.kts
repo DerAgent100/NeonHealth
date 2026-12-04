@@ -39,6 +39,7 @@ kotlin {
                 api(libs.androidx.core.ktx)
                 api(libs.androidx.health.connect)
                 api(libs.androidx.work)
+                implementation(project(":huawei"))
             }
         }
         val desktopMain by getting {

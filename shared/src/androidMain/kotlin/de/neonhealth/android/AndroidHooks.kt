@@ -26,6 +26,11 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     lateinit var app: AppContainer
     val health by lazy { HealthImporter(ctx, app.store) }
     val ble by lazy { BleHeartRate(ctx, { bpm -> app.onLiveHr(LiveHr(bpm, now(), "Band")) }, app.bandStatus) }
+    /** Direktverbindung für Huawei-Bänder (ersetzt Huawei Health). */
+    val huawei by lazy { HuaweiBand(ctx, app) }
+
+    /** Ist das gespeicherte Band ein Huawei-Gerät? */
+    fun isHuaweiBand(): Boolean = HuaweiBand.isHuaweiName(app.store.settings.value.bandName)
 
     /** Wird von der Activity gesetzt, um Berechtigungsdialoge zu öffnen. */
     var healthPermissionLauncher: ((Set<String>) -> Unit)? = null
@@ -69,6 +74,7 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     override fun disconnectBand() {
         app.store.updateSettings { it.copy(bandActive = false) }
         ble.disconnect()
+        huawei.disconnect()
         refreshLiveService()
     }
 

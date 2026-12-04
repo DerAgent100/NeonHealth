@@ -29,7 +29,9 @@ class LiveService : Service() {
         }
         ServiceCompat.startForeground(this, 1, build("Verbinde mit dem Band …"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         val s = AppContainer.instance.store.settings.value
-        if (s.bandAddress.isNotBlank()) hooks.ble.connect(s.bandAddress)
+        if (s.bandAddress.isNotBlank()) {
+            if (hooks.isHuaweiBand()) hooks.huawei.connect(s.bandAddress, s.bandName) else hooks.ble.connect(s.bandAddress)
+        }
         scope.coroutineContext.cancelChildren()
         scope.launch {
             while (isActive) {
@@ -62,7 +64,7 @@ class LiveService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        if (!AppContainer.instance.store.settings.value.bandActive) hooks.ble.disconnect()
+        if (!AppContainer.instance.store.settings.value.bandActive) { hooks.ble.disconnect(); hooks.huawei.disconnect() }
         super.onDestroy()
     }
 
