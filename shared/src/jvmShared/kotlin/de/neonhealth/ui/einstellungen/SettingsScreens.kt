@@ -288,6 +288,13 @@ fun SourcesScreen(app: AppContainer) {
                 live?.takeIf { tick - it.at < 10_000 }?.let { Num("${it.bpm} bpm", 14.sp, c.accent2) }
             }
             Spacer(Modifier.height(10.dp))
+            if (app.hooks.canScanQr && band != BandStatus.CONNECTED) {
+                val qr by app.hooks.qrStatus.collectAsState()
+                PrimaryButton("📷 QR-Code am Band scannen") { app.hooks.scanBandQr() }
+                Sub("Für Huawei-Bänder: Den Kopplungs-QR-Code am Band scannen – NeonHealth liest daraus die Adresse und verbindet sich.", Modifier.padding(top = 6.dp))
+                if (qr.isNotBlank()) Sub(qr, Modifier.padding(top = 4.dp), color = c.accent)
+                Spacer(Modifier.height(10.dp))
+            }
             if (band == BandStatus.OFF) {
                 if (s.bandAddress.isNotBlank()) {
                     PrimaryButton("Mit ${s.bandName.ifBlank { "Band" }} verbinden") {

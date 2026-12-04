@@ -149,3 +149,15 @@ class QuickTextTest {
         assertEquals(EntryType.NOTE, parseQuickText("Gut geschlafen").single().first)
     }
 }
+
+class BandQrTest {
+    @Test
+    fun parsesCommonFormats() {
+        val a = de.neonhealth.platform.parseBandQr("https://example.invalid/pair?mac=AA:BB:CC:DD:12:35&n=HUAWEI%20Band%208-235")!!
+        assertEquals("AA:BB:CC:DD:12:35", a.address)
+        assertEquals("HUAWEI Band 8-235", a.name)
+        assertEquals("A1:B2:C3:D4:E5:F6", de.neonhealth.platform.parseBandQr("x;mac=a1b2c3d4e5f6;y")!!.address)
+        assertEquals("01:02:03:04:05:06", de.neonhealth.platform.parseBandQr("01-02-03-04-05-06")!!.address)
+        assertNull(de.neonhealth.platform.parseBandQr("kein code"))
+    }
+}

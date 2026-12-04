@@ -23,6 +23,10 @@ class MainActivity : ComponentActivity() {
         if (granted.isNotEmpty()) lifecycleScope.launch { hooks.importHealth(30) }
     }
 
+    private val qrScanner = registerForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { result ->
+        hooks.onQrScanned(result.contents)
+    }
+
     private val runtimePermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hooks.refreshLiveService()
     }
@@ -33,6 +37,14 @@ class MainActivity : ComponentActivity() {
         app = NeonAndroid.init(this)
         hooks.healthPermissionLauncher = { healthPermissions.launch(it) }
         hooks.runtimePermissionLauncher = { runtimePermissions.launch(it) }
+        hooks.qrLauncher = {
+            qrScanner.launch(com.journeyapps.barcodescanner.ScanOptions().apply {
+                setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
+                setPrompt("QR-Code am Band scannen")
+                setBeepEnabled(false)
+                setOrientationLocked(false)
+            })
+        }
 
         onBackPressedDispatcher.addCallback(this) {
             if (!app.nav.back()) {
@@ -55,6 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         hooks.healthPermissionLauncher = null
         hooks.runtimePermissionLauncher = null
+        hooks.qrLauncher = null
         super.onDestroy()
     }
 }

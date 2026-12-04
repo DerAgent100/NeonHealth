@@ -17,6 +17,7 @@ import de.neonhealth.platform.PlatformHooks
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 /** Android-spezifische Funktionen (Health Connect, Bluetooth, Hintergrund, Benachrichtigungen). */
 class AndroidHooks(private val ctx: Context) : PlatformHooks {
@@ -53,6 +54,41 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     override fun syncBand() { huawei.syncData() }
     override fun applyBandSetting(setting: de.neonhealth.platform.BandSetting) { huawei.applySetting(setting) }
     override fun forgetBandPairing() { huawei.forgetPairing() }
+
+    // ---------- Kopplung per QR-Code ----------
+
+    /** Wird von der Activity gesetzt: öffnet den QR-Code-Scanner. */
+    var qrLauncher: (() -> Unit)? = null
+    private val qrStatusFlow = kotlinx.coroutines.flow.MutableStateFlow("")
+    override val qrStatus: StateFlow<String> get() = qrStatusFlow
+    override val canScanQr = true
+
+    override fun scanBandQr() {
+        if (!hasBt()) { requestBluetoothPermissions(); return }
+        qrLauncher?.invoke()
+    }
+
+    /** Ergebnis des Scanners: Adresse auslesen, Band gezielt suchen und verbinden. */
+    fun onQrScanned(text: String?) {
+        if (text.isNullOrBlank()) { qrStatusFlow.value = "Scan abgebrochen"; return }
+        android.util.Log.i("NeonHuawei", "QR-Inhalt: $text")
+        val qr = de.neonhealth.platform.parseBandQr(text)
+        if (qr == null) { qrStatusFlow.value = "Im QR-Code wurde keine Bluetooth-Adresse gefunden"; return }
+        qrStatusFlow.value = "Suche Band ${qr.address} …"
+        disconnectBand()
+        huawei.forgetPairing()
+        ble.startScan()
+        app.scope.launch {
+            val found = kotlinx.coroutines.withTimeoutOrNull(20_000) {
+                ble.scanResults.first { list -> list.any { it.address.equals(qr.address, true) } }
+                    .first { it.address.equals(qr.address, true) }
+            }
+            ble.stopScan()
+            val name = found?.name?.ifBlank { null } ?: qr.name ?: "HUAWEI Band 8"
+            qrStatusFlow.value = if (found != null) "Band gefunden – verbinde …" else "Band nicht in der Nähe gefunden, versuche trotzdem …"
+            connectBand(BandDevice(name, qr.address, true, found?.rssi ?: 0))
+        }
+    }
 
     override fun hasNotificationAccess(): Boolean =
         androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)

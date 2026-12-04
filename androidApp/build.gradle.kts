@@ -38,4 +38,8 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
+    // Protokoll-Ausgabe des übernommenen Gadgetbridge-Codes (SLF4J) ins Android-Log
+    runtimeOnly("uk.uuid.slf4j:slf4j-android:2.0.17-0")
+    // QR-Code-Leser für die Band-Kopplung
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

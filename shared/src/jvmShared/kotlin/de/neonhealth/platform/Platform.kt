@@ -58,6 +58,11 @@ interface PlatformHooks {
     fun syncBand() {}
     fun applyBandSetting(setting: BandSetting) {}
     fun forgetBandPairing() {}
+    /** Kopplung über den QR-Code am Band (Kamera). */
+    val canScanQr: Boolean get() = false
+    fun scanBandQr() {}
+    /** Letzte Meldung der QR-Kopplung für die Oberfläche. */
+    val qrStatus: StateFlow<String> get() = MutableStateFlow("")
 
     /** Benachrichtigungen ans Band. */
     fun hasNotificationAccess(): Boolean = false
