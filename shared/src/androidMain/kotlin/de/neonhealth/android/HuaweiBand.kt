@@ -16,6 +16,9 @@ import de.neonhealth.model.SleepStage
 import de.neonhealth.platform.BandStatus
 import de.neonhealth.platform.LiveHr
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import nodomain.freeyourgadget.gadgetbridge.GBApplication
 import nodomain.freeyourgadget.gadgetbridge.devices.huawei.HuaweiConstants
 import nodomain.freeyourgadget.gadgetbridge.devices.huawei.HuaweiPacket
@@ -106,6 +109,7 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
 
     fun disconnect(keepWanted: Boolean = false) {
         if (!keepWanted) wantedAddress = null
+        periodicSyncJob?.cancel()
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         gatt = null
         writeChar = null
@@ -324,6 +328,14 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
             )
         }
         if (days.isNotEmpty()) app.store.importHealth(days.values.toList(), emptyList(), emptyList())
+
+        // Jüngsten automatisch gemessenen Pulswert an die „Live-Puls"-Anzeige weitergeben.
+        // Das Band 8 streamt Puls nicht fortlaufend (kein 0x180D-Dienst, siehe Geräteprotokoll) –
+        // es misst automatisch alle paar Minuten. Der echte Zeitpunkt der Messung wird mitgegeben,
+        // damit die Oberfläche das Alter des Werts korrekt anzeigen kann.
+        days.values.flatMap { it.hrSamples }.maxByOrNull { it.t }?.let { newest ->
+            app.onLiveHr(de.neonhealth.platform.LiveHr(newest.bpm, newest.t, "Band (automatische Messung)"))
+        }
     }
 
     // ------------------------------------------------------------------
@@ -340,11 +352,22 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         }
     }
 
+    private var periodicSyncJob: kotlinx.coroutines.Job? = null
+
     override fun onReady() {
         provider?.device?.let { d ->
             info.value = info.value.copy(model = d.model ?: "", firmware = d.firmwareVersion ?: "", battery = d.batteryLevel)
         }
         syncData()
+        // Solange das Band verbunden ist, alle 2 Minuten neu abgleichen – das Band misst den Puls
+        // nur automatisch im Hintergrund, häufigeres Abholen hält die Anzeige möglichst aktuell.
+        periodicSyncJob?.cancel()
+        periodicSyncJob = app.scope.launch {
+            while (isActive) {
+                delay(2 * 60_000L)
+                if (isReady) main.post { syncData() } else break
+            }
+        }
     }
 
     override fun onBattery(percent: Int) { info.value = info.value.copy(battery = percent) }
