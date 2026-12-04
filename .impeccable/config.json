@@ -1,0 +1,89 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "design-vorschau/01-dashboard.html"
+        ],
+        "createdAt": "2026-12-04T12:08:07.601Z",
+        "reason": "Claude decided: dot marks live OSC/Bluetooth connection state (live heart-rate stream), domain-appropriate in a design mock"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/02-detailansicht.html"
+        ],
+        "createdAt": "2026-12-04T12:10:28.600Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen; content edge is the device bezel with status bar inset, as on a real phone"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design-vorschau/03-eingabe.html"
+        ],
+        "createdAt": "2026-12-04T12:35:25.886Z",
+        "reason": "Claude decided: flagged text is the intentionally dimmed/blurred dashboard behind the bottom-sheet overlay"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "design-vorschau/03-eingabe.html"
+        ],
+        "createdAt": "2026-12-04T12:35:26.153Z",
+        "reason": "User confirmed: chose style B 'Neon & Dunkel', described as neon with light glow"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/03-eingabe.html"
+        ],
+        "createdAt": "2026-12-04T12:35:57.331Z",
+        "reason": "Claude decided: flagged element is the simulated phone frame/screen edge, same as 02-detailansicht"
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "design-vorschau/03-eingabe.html"
+        ],
+        "createdAt": "2026-12-04T12:35:57.607Z",
+        "reason": "Claude decided: flagged element is a close button sitting in a flex row beside the page title, not an icon tile above a heading"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/04-vrchat.html"
+        ],
+        "createdAt": "2026-12-04T12:38:08.004Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/05-einstellungen.html"
+        ],
+        "createdAt": "2026-12-04T12:46:18.873Z",
+        "reason": "Claude decided: flagged elements are the simulated phone frame/screen edge, same as other previews"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design-vorschau/06-pc-app.html"
+        ],
+        "createdAt": "2026-12-04T12:51:48.011Z",
+        "reason": "Claude decided: flagged elements are the simulated window frame and Windows-style title bar caption buttons, which sit flush by platform convention"
+      }
+    ]
+  }
+}

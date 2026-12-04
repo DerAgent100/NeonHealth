@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Einstellungen (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --bad: #fb7185; --warn: #facc15;
+           --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --card2: #f6f7fb; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6;
+               --track: #e3e5ef; --accent: #0891b2; --accent2: #db2777; --good: #16a34a; --bad: #e11d48; --warn: #b45309; --on-accent: #fff; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 4px 14px; margin-bottom: 12px; }
+  .card.pad { padding: 14px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .section { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 18px 2px 8px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .num { font-family: var(--num); font-weight: 700; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: var(--border); font-size: 14px; }
+  .item:first-child { border-top: none; }
+  .item .t { flex: 1; }
+  .item .v { font-size: 13px; color: var(--muted); }
+  .item .chev { color: var(--muted); }
+  .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--card2); flex: none; font-size: 15px; }
+  .sw { width: 42px; height: 24px; border-radius: 12px; background: var(--track); position: relative; flex: none; border: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .sw.on { background: var(--accent); }
+  .sw.on::after { left: 21px; background: var(--on-accent); }
+  .ok { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: currentColor; }
+
+  /* Variante 2: Kacheln */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; min-height: 112px; display: flex; flex-direction: column; gap: 6px; }
+  .tile .ic { font-size: 22px; }
+  .tile b { font-size: 14px; font-weight: 600; }
+  .tile.wide { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; }
+  .tile.hot { border-color: var(--warn); }
+
+  /* Variante 3: Status zuerst */
+  .health { display: grid; gap: 0; }
+  .hrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: var(--border); font-size: 14px; }
+  .hrow:first-child { border-top: none; }
+  .hrow .t { flex: 1; }
+  .hrow .when { font-size: 12px; color: var(--muted); font-family: var(--num); }
+  .fix { margin-top: 2px; font-size: 12px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--warn); color: var(--warn); background: transparent; }
+  .seg { display: flex; background: var(--card2); border: var(--border); border-radius: 10px; padding: 3px; margin: 8px 0 4px; }
+  .seg span { flex: 1; text-align: center; font-size: 13px; padding: 7px 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+  .seg span.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 5: Einstellungen</h1>
+    <p>Inhalte: Abgleich (WLAN-Kopplung mit PC, GitHub-Repo, Token, Verschlüsselungs-Passwort, Intervall), Datenquellen (Health Connect, Band per Bluetooth),
+       VRChat, Ziele, Erinnerungen, Darstellung, Hintergrund, Export. Drei Ansätze, wie das geordnet ist.</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Gruppierte Liste</h2>
+      <p class="desc">Klassisch wie in Android: Abschnitte mit Zeilen, rechts der aktuelle Wert. Alles auf einer langen Seite, Unterseiten nur wo nötig.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Einstellungen</h1></div>
+        <div class="section">Abgleich</div>
+        <div class="card">
+          <div class="item"><span class="ico">🖥️</span><span class="t">PC-App<div class="sub">im WLAN gekoppelt</div></span><span class="chev">›</span></div>
+          <div class="item"><span class="ico">🐙</span><span class="t">GitHub-Repository<div class="sub">privat · health-sync</div></span><span class="chev">›</span></div>
+          <div class="item"><span class="ico">🔒</span><span class="t">Verschlüsselung</span><span class="v">AES-256 · an</span></div>
+          <div class="item"><span class="ico">⏱️</span><span class="t">Intervall</span><span class="v">15 min</span></div>
+        </div>
+        <div class="section">Datenquellen</div>
+        <div class="card">
+          <div class="item"><span class="ico">❤️</span><span class="t">Health Connect<div class="sub">8 Datenarten freigegeben</div></span><span class="chev">›</span></div>
+          <div class="item"><span class="ico">⌚</span><span class="t">Band 9 (Bluetooth)<div class="sub">Live-Puls</div></span><span class="chev">›</span></div>
+        </div>
+        <div class="section">Allgemein</div>
+        <div class="card">
+          <div class="item"><span class="ico">🎯</span><span class="t">Ziele</span><span class="chev">›</span></div>
+          <div class="item"><span class="ico">🔔</span><span class="t">Erinnerungen</span><span class="v">3 aktiv</span></div>
+          <div class="item"><span class="ico">🎨</span><span class="t">Darstellung</span><span class="v">System</span></div>
+          <div class="item"><span class="ico">🔋</span><span class="t">Im Hintergrund laufen</span><button class="sw on"></button></div>
+          <div class="item"><span class="ico">📤</span><span class="t">Daten exportieren</span><span class="chev">›</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Kachel-Übersicht</h2>
+      <p class="desc">Passend zur Startseite: jeder Bereich als Kachel mit kurzem Status. Antippen öffnet die Unterseite. Probleme werden farbig markiert.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Einstellungen</h1></div>
+        <div class="tiles">
+          <div class="tile"><span class="ic">🔄</span><b>Abgleich</b><span class="sub ok"><span class="dot"></span>vor 4 min</span></div>
+          <div class="tile hot"><span class="ic">❤️</span><b>Datenquellen</b><span class="sub warn"><span class="dot"></span>Health Sync prüfen</span></div>
+          <div class="tile"><span class="ic">🥽</span><b>VRChat</b><span class="sub">über PC-App</span></div>
+          <div class="tile"><span class="ic">🎯</span><b>Ziele</b><span class="sub">5 Tagesziele</span></div>
+          <div class="tile"><span class="ic">🔔</span><b>Erinnerungen</b><span class="sub">3 aktiv</span></div>
+          <div class="tile"><span class="ic">🎨</span><b>Darstellung</b><span class="sub">Dunkel · System</span></div>
+          <div class="tile"><span class="ic">🔒</span><b>Sicherheit</b><span class="sub">verschlüsselt</span></div>
+          <div class="tile"><span class="ic">📤</span><b>Export</b><span class="sub">CSV / JSON</span></div>
+          <div class="tile wide"><span class="ic">ℹ️</span><div style="flex:1"><b>Über die App</b><div class="sub">Version 1.0 · Lizenzen</div></div><span class="sub">›</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · Status zuerst</h2>
+      <p class="desc">Oben ein Systemcheck: läuft alles? Wann kamen zuletzt Daten? Bei Problemen direkt ein „Beheben“-Knopf. Darunter die häufigsten Schalter, Rest als kompakte Liste.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Einstellungen</h1></div>
+        <div class="card pad">
+          <span class="label">Systemstatus</span>
+          <div class="health" style="margin-top:6px">
+            <div class="hrow"><span class="ok"><span class="dot"></span></span><span class="t">Band 9 · Live-Puls</span><span class="when">verbunden</span></div>
+            <div class="hrow"><span class="warn"><span class="dot"></span></span><span class="t">Health Connect<div class="sub">Letzte Daten vor 6 h – Health Sync läuft evtl. nicht</div><button class="fix">Beheben</button></span><span class="when">06:12</span></div>
+            <div class="hrow"><span class="ok"><span class="dot"></span></span><span class="t">PC-App (WLAN)</span><span class="when">09:37</span></div>
+            <div class="hrow"><span class="ok"><span class="dot"></span></span><span class="t">GitHub-Abgleich</span><span class="when">09:30</span></div>
+          </div>
+        </div>
+        <div class="card pad">
+          <span class="label">Darstellung</span>
+          <div class="seg"><span>Hell</span><span>Dunkel</span><span class="on">System</span></div>
+        </div>
+        <div class="card">
+          <div class="item"><span class="t">Im Hintergrund laufen</span><button class="sw on"></button></div>
+          <div class="item"><span class="t">Erinnerungen</span><button class="sw on"></button></div>
+          <div class="item"><span class="t">Abgleich nur im WLAN</span><button class="sw"></button></div>
+        </div>
+        <div class="card">
+          <div class="item"><span class="t">Abgleich &amp; Verschlüsselung</span><span class="chev">›</span></div>
+          <div class="item"><span class="t">Datenquellen</span><span class="chev">›</span></div>
+          <div class="item"><span class="t">Ziele</span><span class="chev">›</span></div>
+          <div class="item"><span class="t">Daten exportieren</span><span class="chev">›</span></div>
+          <div class="item"><span class="t">Über die App</span><span class="chev">›</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+  document.querySelectorAll('.sw').forEach(s => s.addEventListener('click', () => s.classList.toggle('on')));
+  document.querySelectorAll('.seg span').forEach(s => s.addEventListener('click', () => { s.parentElement.querySelectorAll('span').forEach(x => x.classList.remove('on')); s.classList.add('on'); }));
+</script>
+</body>
+</html>

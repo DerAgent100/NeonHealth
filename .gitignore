@@ -1,0 +1,31 @@
+# Gradle / Build
+.gradle/
+build/
+.kotlin/
+*/build/
+
+# Lokale Pfade und Geheimnisse
+local.properties
+.env
+*.env
+*.keystore
+*.jks
+secrets.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.hprof
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+
+# Laufzeitdaten der App (enthalten Gesundheitsdaten und Token)
+data.json
+settings.json
+*.tmp
+
+# Cache des Design-Prüfwerkzeugs
+.impeccable/hook.cache.json

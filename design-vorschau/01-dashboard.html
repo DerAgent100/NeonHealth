@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Dashboard (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  /* ---------- Handy-Rahmen ---------- */
+  .phone { width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); font-family: var(--font); transition: background .3s, color .3s; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 90px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); font-family: "Segoe UI", sans-serif; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 16px; }
+  .date { font-size: 12px; color: var(--muted); }
+  .top h1 { font-family: var(--head); font-size: 24px; font-weight: var(--head-weight, 700); }
+  .iconbtn { width: 38px; height: 38px; border-radius: 50%; border: var(--border); background: var(--card); color: var(--text); font-size: 18px; cursor: pointer; }
+
+  .tile { background: var(--card); border: var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: var(--label-ls, 0); text-transform: var(--label-tt, none); }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .num { font-family: var(--num-font, var(--font)); font-weight: 700; }
+  .unit { font-size: 13px; color: var(--muted); margin-left: 4px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .hero { margin-bottom: 12px; background: var(--hero-bg, var(--card)); color: var(--hero-text, var(--text)); }
+  .hero .label, .hero .sub, .hero .unit { color: var(--hero-muted, var(--muted)); }
+  .hero .big { margin-top: 6px; }
+  .hero .big .num { font-size: 52px; line-height: 1; }
+  .chip { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: var(--chip-bg); color: var(--chip-text); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .spark { width: 100%; height: 50px; margin-top: 6px; display: block; }
+  .spark path { fill: none; stroke: var(--spark, var(--accent2)); stroke-width: 2.5; stroke-linejoin: round; filter: var(--glow, none); }
+  .heart { display: inline-block; animation: beat .83s infinite; color: var(--accent2); font-size: 22px; margin-right: 6px; }
+  @keyframes beat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid .tile .num { font-size: 24px; }
+  .ring { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .ring svg circle { fill: none; stroke-width: 7; }
+  .ring .bg { stroke: var(--track); }
+  .ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; filter: var(--glow, none); }
+  .phases { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 10px; gap: 2px; }
+  .phases span { display: block; height: 100%; }
+  .p-deep { background: var(--deep); } .p-light { background: var(--light); } .p-rem { background: var(--rem); } .p-wake { background: var(--wake); }
+  .kv { display: flex; gap: 14px; margin-top: 8px; }
+  .kv div { display: flex; flex-direction: column; }
+  .down { color: var(--good); font-size: 12px; font-weight: 600; }
+  .glasses { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .glasses i { width: 12px; height: 16px; border-radius: 2px 2px 4px 4px; border: 2px solid var(--water); }
+  .glasses i.f { background: var(--water); }
+  .mood { font-size: 26px; margin-top: 4px; }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .bar b { display: block; height: 100%; width: 60%; background: var(--accent); border-radius: 3px; }
+  .wide { grid-column: span 2; }
+  .vr { display: flex; justify-content: space-between; align-items: center; }
+  .vr .tag { font-size: 11px; color: var(--muted); }
+  .fab { position: absolute; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: var(--fab-radius, 50%); border: none;
+         background: var(--accent); color: var(--fab-text, #fff); font-size: 28px; box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; filter: var(--glow, none); }
+
+  /* ---------- Variante A: Klar & Hell ---------- */
+  .v-a { --font: "Segoe UI", system-ui, sans-serif; --head: var(--font); --bg: #f4f6f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+         --accent: #0d9488; --accent2: #e11d48; --radius: 18px; --border: 1px solid #e5e9f0; --shadow: 0 1px 3px rgba(15,23,42,.05);
+         --track: #e8edf3; --deep: #1e3a8a; --light: #60a5fa; --rem: #a78bfa; --wake: #fbbf24; --good: #059669; --water: #38bdf8;
+         --chip-bg: #ccfbf1; --chip-text: #0f766e; }
+  .v-a.alt { --bg: #0b1120; --card: #131c2e; --text: #e2e8f0; --muted: #94a3b8; --border: 1px solid #1e293b; --track: #1e293b;
+             --chip-bg: #134e4a; --chip-text: #5eead4; --accent: #14b8a6; --accent2: #fb7185; }
+
+  /* ---------- Variante B: Neon & Dunkel ---------- */
+  .v-b { --font: "Segoe UI", system-ui, sans-serif; --head: "Segoe UI", sans-serif; --num-font: "Cascadia Mono", Consolas, monospace;
+         --bg: #07070d; --card: #10101a; --text: #ececff; --muted: #8b8bab; --accent: #22d3ee; --accent2: #f472b6;
+         --radius: 10px; --border: 1px solid #262640; --shadow: none; --track: #1f1f33; --label-ls: .12em; --label-tt: uppercase;
+         --deep: #6366f1; --light: #22d3ee; --rem: #f472b6; --wake: #facc15; --good: #4ade80; --water: #22d3ee;
+         --chip-bg: rgba(34,211,238,.12); --chip-text: #22d3ee; --glow: drop-shadow(0 0 4px currentColor);
+         --hero-bg: linear-gradient(135deg, #1a0d24, #0b1a24); --fab-radius: 12px; --fab-text: #07070d; --head-weight: 600; }
+  .v-b .spark path { stroke: #f472b6; filter: drop-shadow(0 0 5px #f472b6); }
+  .v-b .ring .fg { filter: drop-shadow(0 0 4px #22d3ee); }
+  .v-b .hero { border-color: #f472b6; }
+  .v-b.alt { --bg: #eef0f7; --card: #ffffff; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6; --track: #e3e5ef;
+             --accent: #0891b2; --accent2: #db2777; --chip-bg: #cffafe; --chip-text: #0e7490; --glow: none;
+             --hero-bg: linear-gradient(135deg, #fdf2f8, #ecfeff); --fab-text: #fff; }
+
+  /* ---------- Variante C: Warm & Weich ---------- */
+  .v-c { --font: "Segoe UI", system-ui, sans-serif; --head: Georgia, "Times New Roman", serif; --head-weight: 400;
+         --bg: #faf5ef; --card: #ffffff; --text: #3a2e28; --muted: #8b7a6f; --accent: #e07a5f; --accent2: #d1495b;
+         --radius: 28px; --border: none; --shadow: 0 6px 20px rgba(120,80,50,.08); --track: #f2e8de;
+         --deep: #3d405b; --light: #81b29a; --rem: #e07a5f; --wake: #f2cc8f; --good: #5a8f75; --water: #81b2c9;
+         --chip-bg: rgba(255,255,255,.25); --chip-text: #fff; --hero-bg: linear-gradient(140deg, #e07a5f, #d1495b);
+         --hero-text: #fff; --hero-muted: rgba(255,255,255,.82); --spark: #fff; }
+  .v-c .hero .heart { color: #fff; }
+  .v-c .grid .tile:nth-child(odd) { background: var(--tint, var(--card)); }
+  .v-c.alt { --bg: #1d1916; --card: #2a2420; --text: #f3e9df; --muted: #b3a294; --track: #3a322c; --shadow: none;
+             --hero-bg: linear-gradient(140deg, #b5563f, #9e3343); }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 1: Handy-Startbildschirm (Dashboard mit Kacheln)</h1>
+    <p>Drei Varianten mit denselben Inhalten (Beispieldaten). Mit dem Knopf unter jedem Handy schaltest du zwischen Hell und Dunkel um.
+       Im Handy kannst du scrollen. Die PC-App übernimmt später denselben Stil, nur breiter mit mehr Kacheln pro Reihe.</p>
+  </div>
+
+  <div class="variants">
+    <div class="variant">
+      <h2>A · Klar &amp; Hell</h2>
+      <p class="desc">Ruhig und sachlich, viel Weißraum, Petrol als Akzentfarbe. Fokus auf Zahlen und gute Lesbarkeit.</p>
+      <div class="phone v-a"><div class="screen"></div></div>
+      <button class="toggle" data-label="Dunkel / Hell">Dunkel / Hell</button>
+    </div>
+    <div class="variant">
+      <h2>B · Neon &amp; Dunkel</h2>
+      <p class="desc">Gaming/VR-Stil, passend zu VRChat: dunkel, Neon-Cyan und Pink mit leichtem Leuchten, Monospace-Zahlen.</p>
+      <div class="phone v-b"><div class="screen"></div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+    <div class="variant">
+      <h2>C · Warm &amp; Weich</h2>
+      <p class="desc">Freundlich und weich: warme Erdtöne, stark abgerundete Kacheln, Serifen-Überschriften, Puls als farbige Hauptkachel.</p>
+      <div class="phone v-c"><div class="screen"></div></div>
+      <button class="toggle">Dunkel / Hell</button>
+    </div>
+  </div>
+
+<script>
+  // Beispiel-Pulsverlauf für die Sparkline
+  const hr = [64,66,65,70,74,72,69,71,78,82,79,75,73,72,74,71,70,72,76,73,72];
+  const min = 60, max = 86;
+  const spark = hr.map((v, i) => `${i === 0 ? 'M' : 'L'}${(i / (hr.length - 1) * 300).toFixed(1)},${(50 - (v - min) / (max - min) * 46 - 2).toFixed(1)}`).join(' ');
+  const circ = 2 * Math.PI * 26;
+
+  const tpl = () => `
+    <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+    <header class="top">
+      <div><div class="date">Freitag, 4. Dezember</div><h1>Guten Morgen</h1></div>
+      <button class="iconbtn" title="Jetzt synchronisieren">⟳</button>
+    </header>
+
+    <section class="tile hero">
+      <div class="row"><span class="label">Live-Puls</span><span class="chip"><i class="dot"></i>OSC aktiv</span></div>
+      <div class="big"><span class="heart">♥</span><span class="num">72</span><span class="unit">bpm</span></div>
+      <svg class="spark" viewBox="0 0 300 50" preserveAspectRatio="none"><path d="${spark}"/></svg>
+      <div class="sub">Band 9 verbunden · Ruhepuls 58 · Max heute 131</div>
+    </section>
+
+    <div class="grid">
+      <div class="tile">
+        <span class="label">Schritte</span>
+        <div class="ring">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle class="bg" cx="32" cy="32" r="26"/>
+            <circle class="fg" cx="32" cy="32" r="26" stroke-dasharray="${circ * .78} ${circ}"/>
+          </svg>
+          <div><div class="num">7.842</div><div class="sub" style="margin:0">von 10.000</div></div>
+        </div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Schlaf</span>
+        <div style="margin-top:8px"><span class="num">7</span><span class="unit">h</span> <span class="num">12</span><span class="unit">min</span></div>
+        <div class="phases">
+          <span class="p-light" style="flex:3"></span><span class="p-deep" style="flex:2"></span><span class="p-light" style="flex:2"></span>
+          <span class="p-rem" style="flex:2"></span><span class="p-wake" style="flex:.4"></span><span class="p-light" style="flex:2"></span>
+          <span class="p-deep" style="flex:1.2"></span><span class="p-rem" style="flex:2.5"></span>
+        </div>
+        <div class="sub">Score 84 · gut</div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Vitalwerte</span>
+        <div class="kv">
+          <div><span class="num">32</span><span class="sub" style="margin:0">Stress</span></div>
+          <div><span class="num">97<span class="unit">%</span></span><span class="sub" style="margin:0">SpO₂</span></div>
+        </div>
+        <div class="sub">HRV 46 ms</div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Training</span>
+        <div style="margin-top:8px"><span class="num">5,2</span><span class="unit">km</span></div>
+        <div class="sub">Laufen · 31 min · Ø 148 bpm</div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Gewicht</span>
+        <div style="margin-top:8px"><span class="num">78,4</span><span class="unit">kg</span></div>
+        <div class="down">▼ 0,3 kg zur Vorwoche</div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Wasser</span>
+        <div style="margin-top:8px"><span class="num">1,25</span><span class="unit">/ 2,5 L</span></div>
+        <div class="glasses"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Stimmung</span>
+        <div class="mood">🙂</div>
+        <div class="sub">„Gut geschlafen, motiviert“</div>
+      </div>
+
+      <div class="tile">
+        <span class="label">Ziele heute</span>
+        <div style="margin-top:8px"><span class="num">3</span><span class="unit">/ 5</span></div>
+        <div class="bar"><b></b></div>
+        <div class="sub">Nächstes: 2 Gläser Wasser</div>
+      </div>
+
+      <div class="tile wide">
+        <div class="vr">
+          <div><span class="label">VRChat OSC</span><div class="sub" style="margin-top:4px">Sendet über PC-App · Chatbox an</div></div>
+          <span class="chip"><i class="dot"></i>Verbunden</span>
+        </div>
+        <div class="sub">Zuletzt gesendet: HR 72, Schritte 7842, Stress 32 · Sync vor 4 min</div>
+      </div>
+    </div>
+    <button class="fab" title="Eintrag hinzufügen">+</button>`;
+
+  document.querySelectorAll('.phone').forEach(p => {
+    const scr = p.querySelector('.screen');
+    scr.innerHTML = tpl();
+    p.appendChild(scr.querySelector('.fab'));
+  });
+  document.querySelectorAll('.toggle').forEach(b => {
+    b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt'));
+  });
+</script>
+</body>
+</html>

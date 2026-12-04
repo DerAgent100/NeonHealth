@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – PC-App (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1000px; margin: 0 auto 24px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variant { max-width: 1000px; margin: 0 auto 44px; }
+  .variant h2 { font-size: 17px; margin-bottom: 4px; }
+  .variant .desc { font-size: 13px; color: #4b5563; line-height: 1.45; margin-bottom: 12px; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; margin-top: 10px; }
+
+  .win { --bg: #07070d; --side: #0b0b14; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+         --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --warn: #facc15; --deep: #6366f1;
+         --glow-c: drop-shadow(0 0 4px #22d3ee); --glow-p: drop-shadow(0 0 5px #f472b6); --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+         height: 580px; border-radius: 10px; overflow: hidden; border: 1px solid #333; box-shadow: 0 20px 50px rgba(0,0,0,.25);
+         background: var(--bg); color: var(--text); display: flex; flex-direction: column; transition: background .3s, color .3s; }
+  .win.alt { --bg: #eef0f7; --side: #e6e8f1; --card: #fff; --card2: #f6f7fb; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6;
+             --track: #e3e5ef; --accent: #0891b2; --accent2: #db2777; --good: #16a34a; --warn: #b45309; --glow-c: none; --glow-p: none; --on-accent: #fff; }
+  .titlebar { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 14px; font-size: 12px; color: var(--muted); border-bottom: var(--border); background: var(--side); }
+  .titlebar .wc { display: flex; }
+  .titlebar .wc span { width: 44px; text-align: center; line-height: 34px; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .main { flex: 1; padding: 18px 20px; overflow: auto; min-width: 0; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .unit { font-size: 13px; color: var(--muted); margin-left: 3px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .h1 { font-size: 22px; font-weight: 600; }
+  .chip { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(34,211,238,.12); color: var(--accent); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+  svg text { font-family: "Segoe UI", sans-serif; font-size: 10px; fill: var(--muted); }
+
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .grid4 .num { font-size: 22px; }
+  .span2 { grid-column: span 2; } .span4 { grid-column: span 4; } .row2 { grid-row: span 2; }
+  .hero .num.big { font-size: 46px; line-height: 1; }
+
+  /* Sidebar */
+  .side { width: 200px; flex: none; background: var(--side); border-right: var(--border); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .side .brand { font-weight: 700; font-size: 15px; padding: 4px 10px 16px; color: var(--accent); filter: var(--glow-c); }
+  .side a { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 8px; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .side a.on { background: var(--card2); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+  .side .foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 10px; border-top: var(--border); line-height: 1.6; }
+
+  /* Tabs oben */
+  .tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: var(--border); background: var(--side); flex: none; }
+  .tabs span { padding: 11px 14px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs span.on { color: var(--text); border-color: var(--accent); }
+  .tabs .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  /* Live-Panel rechts */
+  .live { width: 280px; flex: none; border-left: var(--border); background: var(--side); padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  .vrbubble { background: rgba(20,20,30,.92); color: #fff; border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; line-height: 1.45; border: 1px solid #333; }
+  .stline { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-top: var(--border); }
+  .stline:first-of-type { border-top: none; }
+  .btn { padding: 10px; border-radius: 10px; border: 1px solid var(--accent2); color: var(--accent2); background: rgba(244,114,182,.1); font: inherit; font-weight: 700; text-align: center; }
+
+  /* Tray */
+  .traywrap { max-width: 1000px; margin: 0 auto; display: flex; gap: 24px; align-items: flex-start; }
+  .tray { width: 260px; background: #10101a; color: #ececff; border: 1px solid #262640; border-radius: 10px; padding: 12px; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+  .tray .it { padding: 8px 6px; border-radius: 6px; }
+  .tray .it:hover { background: #171724; }
+  .tray hr { border: none; border-top: 1px solid #262640; margin: 6px 0; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 6: PC-App (Windows) – Hauptfenster</h1>
+    <p>Gleicher Stil wie das Handy (Neon &amp; Dunkel), aber für ein breites Fenster. Inhalte und Bereiche sind dieselben, Eingaben werden mit dem Handy abgeglichen.
+       Die App kann in den Infobereich minimiert werden (Menü ganz unten). Der Name „Pulse“ ist nur ein Platzhalter.</p>
+  </div>
+
+  <!-- ================= Variante 1 ================= -->
+  <div class="variant">
+    <h2>1 · Seitenleiste + Kachel-Raster</h2>
+    <p class="desc">Links feste Navigation mit allen Bereichen, rechts die Startseite als breites Kachel-Raster (4 Spalten). Unten links der Abgleich-Status.</p>
+    <div class="win">
+      <div class="titlebar"><span>Pulse</span><div class="wc"><span>–</span><span>▢</span><span>✕</span></div></div>
+      <div class="body">
+        <nav class="side">
+          <div class="brand">♥ Pulse</div>
+          <a class="on">⌂ Übersicht</a><a>☾ Schlaf</a><a>♥ Herz &amp; Vital</a><a>👣 Aktivität</a><a>🏃 Training</a>
+          <a>📝 Tagebuch</a><a>⚖️ Körper &amp; Ernährung</a><a>🥽 VRChat</a><a>⚙ Einstellungen</a>
+          <div class="foot"><span style="color:var(--good)">●</span> Handy verbunden (WLAN)<br><span style="color:var(--good)">●</span> GitHub vor 4 min</div>
+        </nav>
+        <main class="main">
+          <div class="row" style="margin-bottom:14px"><div><div class="sub" style="margin:0">Freitag, 4. Dezember</div><div class="h1">Guten Abend</div></div><span class="chip"><span class="dot"></span>OSC aktiv</span></div>
+          <div class="grid4">
+            <div class="card span2 hero">
+              <div class="row"><span class="label">Live-Puls</span><span class="sub" style="margin:0">Band 9</span></div>
+              <div style="margin-top:8px"><span class="num big">96</span><span class="unit">bpm</span></div>
+              <svg class="js-spark" width="100%" height="60" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card"><span class="label">Schritte</span><div style="margin-top:8px"><span class="num">8.312</span></div><div class="sub">83 % vom Ziel</div></div>
+            <div class="card"><span class="label">Schlaf</span><div style="margin-top:8px"><span class="num">7:12</span><span class="unit">h</span></div><div class="sub">Score 84</div></div>
+            <div class="card"><span class="label">Stress / SpO₂</span><div style="margin-top:8px"><span class="num">41</span><span class="unit">/ 97 %</span></div></div>
+            <div class="card"><span class="label">Training</span><div style="margin-top:8px"><span class="num">5,2</span><span class="unit">km</span></div><div class="sub">gestern · Laufen</div></div>
+            <div class="card"><span class="label">Gewicht</span><div style="margin-top:8px"><span class="num">78,4</span><span class="unit">kg</span></div><div class="sub" style="color:var(--good)">▼ 0,3</div></div>
+            <div class="card"><span class="label">Wasser</span><div style="margin-top:8px"><span class="num">1,75</span><span class="unit">/ 2,5 L</span></div></div>
+            <div class="card span4"><div class="row"><span class="label">Schlaf · letzte 14 Nächte</span><span class="sub" style="margin:0">Ø 7:02 h</span></div><svg class="js-bars" width="100%" height="90" viewBox="0 0 800 90" preserveAspectRatio="none"></svg></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <button class="toggle">Hell / Dunkel</button>
+  </div>
+
+  <!-- ================= Variante 2 ================= -->
+  <div class="variant">
+    <h2>2 · Tabs oben + großes Dashboard</h2>
+    <p class="desc">Keine Seitenleiste, mehr Platz für Diagramme. Bereiche als Reiter oben. Die Startseite zeigt große Verlaufs-Diagramme statt vieler kleiner Kacheln.</p>
+    <div class="win">
+      <div class="titlebar"><span>Pulse</span><div class="wc"><span>–</span><span>▢</span><span>✕</span></div></div>
+      <div class="tabs">
+        <span class="on">Übersicht</span><span>Schlaf</span><span>Herz</span><span>Aktivität</span><span>Training</span><span>Tagebuch</span><span>VRChat</span>
+        <div class="right"><span class="chip"><span class="dot"></span>Sync vor 4 min</span><span style="padding:0">⚙</span></div>
+      </div>
+      <main class="main">
+        <div class="grid4">
+          <div class="card span2 row2">
+            <div class="row"><span class="label">Puls heute</span><span class="sub" style="margin:0">Ruhe 58 · Max 131</span></div>
+            <div style="margin-top:6px"><span class="num" style="font-size:40px">96</span><span class="unit">bpm live</span></div>
+            <svg class="js-spark2" width="100%" height="190" viewBox="0 0 400 190" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="card span2"><div class="row"><span class="label">Schlaf · 14 Nächte</span><span class="sub" style="margin:0">Ø 7:02</span></div><svg class="js-bars" width="100%" height="90" viewBox="0 0 800 90" preserveAspectRatio="none"></svg></div>
+          <div class="card"><span class="label">Schritte</span><div style="margin-top:8px"><span class="num">8.312</span></div><div class="sub">83 % vom Ziel</div></div>
+          <div class="card"><span class="label">Stress / SpO₂</span><div style="margin-top:8px"><span class="num">41</span><span class="unit">/ 97 %</span></div></div>
+          <div class="card span4">
+            <div class="row"><span class="label">Erkenntnisse</span></div>
+            <div class="sub" style="font-size:13px;margin-top:8px">↑ An Trainingstagen schläfst du 26 min länger · ☾ Nach 23:30 eingeschlafen: Score −9 · 🎮 VR nach 23 Uhr: −18 min Schlaf</div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <button class="toggle">Hell / Dunkel</button>
+  </div>
+
+  <!-- ================= Variante 3 ================= -->
+  <div class="variant">
+    <h2>3 · Seitenleiste + Live-Panel rechts</h2>
+    <p class="desc">Wie Variante 1, aber mit einer festen Spalte rechts für die VR-Session: Live-Puls, Chatbox-Vorschau, OSC-Status und Verbindungen, immer sichtbar, egal welcher Bereich offen ist.</p>
+    <div class="win">
+      <div class="titlebar"><span>Pulse</span><div class="wc"><span>–</span><span>▢</span><span>✕</span></div></div>
+      <div class="body">
+        <nav class="side" style="width:170px">
+          <div class="brand">♥ Pulse</div>
+          <a class="on">⌂ Übersicht</a><a>☾ Schlaf</a><a>♥ Herz</a><a>👣 Aktivität</a><a>🏃 Training</a><a>📝 Tagebuch</a><a>⚖️ Körper</a><a>⚙ Einstellungen</a>
+        </nav>
+        <main class="main">
+          <div class="h1" style="margin-bottom:14px">Übersicht</div>
+          <div class="grid4" style="grid-template-columns:repeat(3,1fr)">
+            <div class="card"><span class="label">Schritte</span><div style="margin-top:8px"><span class="num">8.312</span></div><div class="sub">83 % vom Ziel</div></div>
+            <div class="card"><span class="label">Schlaf</span><div style="margin-top:8px"><span class="num">7:12</span><span class="unit">h</span></div><div class="sub">Score 84</div></div>
+            <div class="card"><span class="label">Stress / SpO₂</span><div style="margin-top:8px"><span class="num">41</span><span class="unit">/ 97 %</span></div></div>
+            <div class="card"><span class="label">Training</span><div style="margin-top:8px"><span class="num">5,2</span><span class="unit">km</span></div></div>
+            <div class="card"><span class="label">Gewicht</span><div style="margin-top:8px"><span class="num">78,4</span><span class="unit">kg</span></div></div>
+            <div class="card"><span class="label">Wasser</span><div style="margin-top:8px"><span class="num">1,75</span><span class="unit">/ 2,5 L</span></div></div>
+            <div class="card" style="grid-column:span 3"><div class="row"><span class="label">Schlaf · 14 Nächte</span><span class="sub" style="margin:0">Ø 7:02</span></div><svg class="js-bars" width="100%" height="90" viewBox="0 0 800 90" preserveAspectRatio="none"></svg></div>
+          </div>
+        </main>
+        <aside class="live">
+          <span class="label">VR-Session</span>
+          <div class="card">
+            <div class="row"><span class="label">Live-Puls</span><span class="chip"><span class="dot"></span>OSC</span></div>
+            <div style="margin-top:6px"><span class="num" style="font-size:40px">96</span><span class="unit">bpm</span></div>
+            <svg class="js-spark" width="100%" height="40" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
+          </div>
+          <div><span class="label">Chatbox</span><div class="vrbubble" style="margin-top:8px">♥ 96 bpm<br>👣 8.312 Schritte · 😴 84</div></div>
+          <div class="card">
+            <div class="stline"><span>Band 9</span><span style="color:var(--good)">● verbunden</span></div>
+            <div class="stline"><span>Handy</span><span style="color:var(--good)">● WLAN</span></div>
+            <div class="stline"><span>VRChat</span><span style="color:var(--good)">● :9000</span></div>
+            <div class="stline"><span>GitHub</span><span class="sub" style="margin:0">vor 4 min</span></div>
+          </div>
+          <div class="btn">■ Senden stoppen</div>
+        </aside>
+      </div>
+    </div>
+    <button class="toggle">Hell / Dunkel</button>
+  </div>
+
+  <!-- ================= Tray ================= -->
+  <div class="traywrap">
+    <div>
+      <h2 style="font-size:17px;margin-bottom:4px">Für alle Varianten: Menü im Infobereich</h2>
+      <p class="desc" style="font-size:13px;color:#4b5563;max-width:420px;line-height:1.45">Rechtsklick auf das Herz-Symbol neben der Uhr. Die App läuft dort weiter, auch wenn das Fenster geschlossen ist, und startet mit Windows.</p>
+    </div>
+    <div class="tray">
+      <div class="it" style="font-weight:700">♥ 96 bpm · OSC aktiv</div><hr>
+      <div class="it">Fenster öffnen</div><div class="it">VRChat-Senden stoppen</div><div class="it">Jetzt synchronisieren</div><hr>
+      <div class="it">Mit Windows starten ✓</div><div class="it">Beenden</div>
+    </div>
+  </div>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const hr = [72,75,74,80,86,90,88,92,98,104,99,95,93,96,94,92,97,101,98,96,95,97,96];
+  const path = (v, w, h, mn, mx) => v.map((n, i) => `${i ? 'L' : 'M'}${(i / (v.length - 1) * w).toFixed(1)},${(h - (n - mn) / (mx - mn) * (h - 6) - 3).toFixed(1)}`).join(' ');
+  document.querySelectorAll('.js-spark').forEach(s => el('path', { d: path(hr, 400, 60, 68, 106), fill: 'none', stroke: 'var(--accent2)', 'stroke-width': 2.5, style: 'filter:var(--glow-p)' }, s));
+  document.querySelectorAll('.js-spark2').forEach(s => {
+    const day = [58,57,59,62,70,85,92,78,74,88,110,131,96,84,80,76,79,90,96];
+    [40, 95, 150].forEach(y => el('line', { x1: 0, x2: 400, y1: y, y2: y, stroke: 'var(--track)' }, s));
+    el('path', { d: path(day, 400, 170, 50, 135), fill: 'none', stroke: 'var(--accent2)', 'stroke-width': 2.5, style: 'filter:var(--glow-p)' }, s);
+    el('text', { x: 0, y: 186 }, s).textContent = '00:00'; el('text', { x: 400, y: 186, 'text-anchor': 'end' }, s).textContent = 'jetzt';
+  });
+  document.querySelectorAll('.js-bars').forEach(s => {
+    const v = [6.8,7.2,5.9,7.5,8.1,6.4,7.2,6.9,7.6,6.1,7.4,7.8,6.6,7.2], bw = 36, gap = (800 - 14 * bw) / 14;
+    v.forEach((n, i) => { const h = (n - 4) / 5 * 80; el('rect', { x: gap / 2 + i * (bw + gap), y: 84 - h, width: bw, height: h, rx: 4, fill: i === 13 ? 'var(--accent)' : 'var(--deep)', style: i === 13 ? 'filter:var(--glow-c)' : '' }, s); });
+  });
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+</script>
+</body>
+</html>

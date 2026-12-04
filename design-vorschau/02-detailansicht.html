@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Detailansicht (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  /* ---------- Stil B: Neon & Dunkel ---------- */
+  .phone { --bg: #07070d; --card: #10101a; --text: #ececff; --muted: #8b8bab; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --deep: #6366f1; --light: #22d3ee; --rem: #f472b6; --wake: #facc15;
+           --good: #4ade80; --bad: #fb7185; --glow-c: drop-shadow(0 0 4px #22d3ee); --glow-p: drop-shadow(0 0 5px #f472b6);
+           --num: "Cascadia Mono", Consolas, monospace;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6; --track: #e3e5ef;
+               --accent: #0891b2; --accent2: #db2777; --light: #0891b2; --rem: #db2777; --good: #16a34a; --bad: #e11d48;
+               --glow-c: none; --glow-p: none; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .nav .more { color: var(--muted); font-size: 20px; }
+
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .unit { font-size: 13px; color: var(--muted); margin: 0 4px 0 2px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .up { color: var(--good); font-weight: 600; } .dn { color: var(--bad); font-weight: 600; }
+
+  .seg { display: flex; background: var(--card); border: var(--border); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+  .seg span { flex: 1; text-align: center; font-size: 13px; padding: 7px 0; border-radius: 8px; color: var(--muted); }
+  .seg span.on { background: var(--accent); color: var(--bg); font-weight: 700; }
+
+  .big .num { font-size: 34px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  svg text { font-family: "Segoe UI", sans-serif; font-size: 10px; fill: var(--muted); }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stats .card { margin: 0; }
+  .stats .num { font-size: 20px; display: block; margin-top: 6px; }
+
+  .list .rowi { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: var(--border); font-size: 13px; }
+  .list .rowi:first-of-type { border-top: none; }
+  .pill { font-family: var(--num); font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--track); }
+
+  .ringwrap { display: flex; align-items: center; gap: 16px; }
+  .ringwrap circle { fill: none; stroke-width: 10; }
+  .insight { display: flex; gap: 12px; align-items: flex-start; }
+  .insight .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; flex: none;
+                 background: rgba(34,211,238,.12); color: var(--accent); }
+  .insight .ic.p { background: rgba(244,114,182,.12); color: var(--accent2); }
+  .insight .ic.g { background: rgba(74,222,128,.12); color: var(--good); }
+  .insight b { font-size: 14px; display: block; margin-bottom: 2px; }
+  .minis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .minis .card { margin: 0; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+  .cal .h { font-size: 10px; color: var(--muted); text-align: center; }
+  .cal .d { aspect-ratio: 1; border-radius: 6px; font-size: 10px; display: grid; place-items: center; font-family: var(--num); color: #07070d; }
+  .cal .d.empty { background: transparent; }
+  .select { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 5px 10px; border: 1px solid var(--accent2); color: var(--accent2); border-radius: 8px; }
+  .chips { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .chipr { display: flex; justify-content: space-between; font-size: 13px; padding: 9px 11px; border-radius: 8px; background: var(--track); }
+  .chipr .num { font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 2: Detailansicht (Beispiel Schlaf, Stil B)</h1>
+    <p>So sieht es aus, wenn man auf eine Kachel tippt. Drei Aufbau-Varianten mit denselben Beispieldaten. Das gewählte Muster gilt dann für alle Bereiche
+       (Schritte, Herz, Training, Gewicht …). Im Handy scrollen, unten Hell/Dunkel umschalten.</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Zeitachse &amp; Zahlen</h2>
+      <p class="desc">Klassisch: Zeitraum wählen (Tag bis Jahr), großes Diagramm, darunter Kennzahlen und eine Liste der einzelnen Nächte.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Schlaf</h1><span class="more">⋯</span></div>
+        <div class="seg"><span>Tag</span><span class="on">Woche</span><span>Monat</span><span>Jahr</span></div>
+        <div class="card">
+          <span class="label">Ø pro Nacht · 28. Nov – 4. Dez</span>
+          <div class="big" style="margin-top:6px"><span class="num">7</span><span class="unit">h</span><span class="num">02</span><span class="unit">min</span></div>
+          <div class="sub"><span class="up">▲ 18 min</span> zur Vorwoche</div>
+          <svg id="stack" width="100%" height="170" viewBox="0 0 300 170" style="margin-top:10px"></svg>
+          <div class="legend"><span><i style="background:var(--deep)"></i>Tief</span><span><i style="background:var(--light)"></i>Leicht</span><span><i style="background:var(--rem)"></i>REM</span><span><i style="background:var(--wake)"></i>Wach</span></div>
+        </div>
+        <div class="stats">
+          <div class="card"><span class="label">Ø Tiefschlaf</span><span class="num">1:22</span></div>
+          <div class="card"><span class="label">Ø REM</span><span class="num">1:35</span></div>
+          <div class="card"><span class="label">Ø Einschlafen</span><span class="num">23:41</span></div>
+          <div class="card"><span class="label">Ø Score</span><span class="num">81</span></div>
+        </div>
+        <div class="card list">
+          <span class="label">Nächte</span>
+          <div class="rowi" style="margin-top:6px"><span>Fr, 4. Dez</span><span class="sub" style="margin:0">23:12 – 06:24</span><span class="pill">84</span></div>
+          <div class="rowi"><span>Do, 3. Dez</span><span class="sub" style="margin:0">00:31 – 06:55</span><span class="pill">71</span></div>
+          <div class="rowi"><span>Mi, 2. Dez</span><span class="sub" style="margin:0">22:58 – 07:04</span><span class="pill">90</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Erkenntnisse zuerst</h2>
+      <p class="desc">Die App erklärt: großer Score, darunter automatisch erkannte Muster in Klartext, danach der Schlafverlauf der letzten Nacht.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Schlaf</h1><span class="more">⋯</span></div>
+        <div class="card ringwrap">
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="40" style="stroke:var(--track)"/>
+            <circle cx="48" cy="48" r="40" style="stroke:var(--accent);filter:var(--glow-c)" stroke-linecap="round"
+                    stroke-dasharray="211 252" transform="rotate(-90 48 48)"/>
+            <text x="48" y="54" text-anchor="middle" style="font-family:Consolas,monospace;font-size:24px;font-weight:700;fill:var(--text)">84</text>
+          </svg>
+          <div><span class="label">Letzte Nacht</span>
+            <div style="margin-top:4px"><span class="num" style="font-size:22px">7:12</span><span class="unit">h</span></div>
+            <div class="sub">Gut erholt · 23:12 – 06:24</div></div>
+        </div>
+        <div class="card insight"><div class="ic g">↑</div><div><b>Sport hilft dir beim Schlafen</b><div class="sub">An Trainingstagen schläfst du im Schnitt 26 min länger und hast 14 % mehr Tiefschlaf.</div></div></div>
+        <div class="card insight"><div class="ic p">☾</div><div><b>Spät ins Bett kostet Punkte</b><div class="sub">Nach 23:30 eingeschlafen: Score im Schnitt 9 Punkte niedriger.</div></div></div>
+        <div class="card insight"><div class="ic">♥</div><div><b>Ruhepuls im Schlaf sinkt</b><div class="sub">54 bpm, 2 weniger als im November.</div></div></div>
+        <div class="card">
+          <span class="label">Schlafverlauf</span>
+          <svg id="hypno" width="100%" height="120" viewBox="0 0 300 120" style="margin-top:8px"></svg>
+        </div>
+        <div class="minis">
+          <div class="card"><span class="label">7 Tage</span><svg class="mini" data-v="6.8,7.2,5.9,7.5,8.1,6.4,7.2" width="100%" height="40" viewBox="0 0 120 40"></svg><div class="sub">Ø 7:02</div></div>
+          <div class="card"><span class="label">30 Tage</span><svg class="mini" data-v="6.5,6.9,6.2,7.1,6.8,7.3,7.0,6.6,7.4,7.1" width="100%" height="40" viewBox="0 0 120 40"></svg><div class="sub">Ø 6:51</div></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · Kalender &amp; Vergleich</h2>
+      <p class="desc">Monat als Farbkalender, zwei Werte im Vergleich (z. B. Schlaf und Stress) und der Einfluss deiner Tagebuch-Einträge.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>Schlaf</h1><span class="more">⋯</span></div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between"><span class="label">November</span><span class="sub" style="margin:0">‹ ›</span></div>
+          <div class="cal" id="cal"></div>
+          <div class="legend"><span><i style="background:#3b3b5c"></i>&lt; 60</span><span><i style="background:#6366f1"></i>60–74</span><span><i style="background:#22d3ee"></i>75–84</span><span><i style="background:#4ade80"></i>85+</span></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="label">Vergleich</span><span class="select">Schlaf ✕ Stress ▾</span></div>
+          <svg id="compare" width="100%" height="130" viewBox="0 0 300 130" style="margin-top:10px"></svg>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Schlafdauer</span><span><i style="background:var(--accent2)"></i>Stress (Tag davor)</span></div>
+          <div class="sub" style="margin-top:8px">Bei hohem Stress schläfst du im Schnitt 41 min kürzer.</div>
+        </div>
+        <div class="card">
+          <span class="label">Einfluss aus dem Tagebuch</span>
+          <div class="chips">
+            <div class="chipr"><span>🏃 Training</span><span class="num up">+0:26</span></div>
+            <div class="chipr"><span>☕ Kaffee nach 16 Uhr</span><span class="num dn">−0:31</span></div>
+            <div class="chipr"><span>🍷 Alkohol</span><span class="num dn">Score −12</span></div>
+            <div class="chipr"><span>🎮 VR nach 23 Uhr</span><span class="num dn">−0:18</span></div>
+          </div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+  // Variante 1: gestapelte Balken (Stunden je Phase)
+  (() => {
+    const svg = document.getElementById('stack');
+    const days = ['Sa','So','Mo','Di','Mi','Do','Fr'];
+    const data = [[1.2,3.6,1.6,.4],[1.5,3.5,1.8,.4],[1.0,3.2,1.3,.4],[1.4,3.8,1.9,.4],[1.6,4.0,2.0,.5],[1.1,3.4,1.5,.4],[1.4,3.7,1.7,.4]];
+    const colors = ['var(--deep)','var(--light)','var(--rem)','var(--wake)'];
+    const H = 140, max = 9, bw = 26, gap = (300 - 7 * bw) / 7;
+    const y8 = H - 8 / max * H;
+    el('line', { x1: 0, x2: 300, y1: y8, y2: y8, stroke: 'var(--muted)', 'stroke-dasharray': '4 4', 'stroke-width': 1 }, svg);
+    el('text', { x: 298, y: y8 - 4, 'text-anchor': 'end' }, svg).textContent = 'Ziel 8 h';
+    data.forEach((d, i) => {
+      let y = H; const x = gap / 2 + i * (bw + gap);
+      d.forEach((v, j) => { const h = v / max * H; y -= h; el('rect', { x, y: y + .5, width: bw, height: Math.max(h - 1, 0), rx: 3, fill: colors[j] }, svg); });
+      el('text', { x: x + bw / 2, y: 162, 'text-anchor': 'middle' }, svg).textContent = days[i];
+    });
+  })();
+
+  // Variante 2: Hypnogramm (Stufenlinie)
+  (() => {
+    const svg = document.getElementById('hypno');
+    const lv = { W: 10, R: 35, L: 60, D: 85 };
+    const seq = 'LLDDLLRLLDDLRRWLLDLRRRLLRRW'.split('');
+    const step = 300 / seq.length;
+    let d = '';
+    seq.forEach((s, i) => { const y = lv[s]; d += (i ? ` L${i * step},${y}` : `M0,${y}`) + ` L${(i + 1) * step},${y}`; });
+    ['Wach','REM','Leicht','Tief'].forEach((t, i) => el('text', { x: 0, y: [10,35,60,85][i] - 3 }, svg).textContent = t);
+    el('path', { d, fill: 'none', stroke: 'var(--accent2)', 'stroke-width': 2.5, style: 'filter:var(--glow-p)', 'stroke-linejoin': 'round' }, svg);
+    el('text', { x: 0, y: 112 }, svg).textContent = '23:12';
+    el('text', { x: 300, y: 112, 'text-anchor': 'end' }, svg).textContent = '06:24';
+  })();
+
+  // Variante 2: Mini-Sparklines
+  document.querySelectorAll('svg.mini').forEach(svg => {
+    const v = svg.dataset.v.split(',').map(Number), mn = Math.min(...v) - .3, mx = Math.max(...v) + .3;
+    const d = v.map((n, i) => `${i ? 'L' : 'M'}${i / (v.length - 1) * 120},${40 - (n - mn) / (mx - mn) * 36 - 2}`).join(' ');
+    el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, style: 'filter:var(--glow-c)' }, svg);
+  });
+
+  // Variante 3: Kalender-Heatmap
+  (() => {
+    const cal = document.getElementById('cal');
+    'MDMDFSS'.split('').forEach(h => { const e = document.createElement('div'); e.className = 'h'; e.textContent = h; cal.appendChild(e); });
+    const scores = [78,82,65,88,71,90,84,58,76,80,86,73,69,91,77,83,62,79,85,88,74,70,81,93,67,75,84,87,72,80];
+    const col = s => s < 60 ? '#3b3b5c' : s < 75 ? '#6366f1' : s < 85 ? '#22d3ee' : '#4ade80';
+    for (let i = 0; i < 5; i++) { const e = document.createElement('div'); e.className = 'd empty'; cal.appendChild(e); }
+    scores.forEach((s, i) => { const e = document.createElement('div'); e.className = 'd'; e.style.background = col(s); e.textContent = i + 1; if (s < 60) e.style.color = '#ccc'; cal.appendChild(e); });
+  })();
+
+  // Variante 3: Vergleichslinien
+  (() => {
+    const svg = document.getElementById('compare');
+    const sleep = [6.8,7.2,5.9,7.5,8.1,6.4,7.2,6.9,7.6,6.1,7.4,7.8,6.6,7.1];
+    const stress = [35,28,62,25,20,48,32,38,22,58,30,24,45,33];
+    const line = (v, mn, mx, stroke, glow) => {
+      const d = v.map((n, i) => `${i ? 'L' : 'M'}${i / (v.length - 1) * 300},${110 - (n - mn) / (mx - mn) * 100}`).join(' ');
+      el('path', { d, fill: 'none', stroke, 'stroke-width': 2.5, style: `filter:${glow}`, 'stroke-linejoin': 'round' }, svg);
+    };
+    [10, 60, 110].forEach(y => el('line', { x1: 0, x2: 300, y1: y, y2: y, stroke: 'var(--track)' }, svg));
+    line(sleep, 5.5, 8.5, 'var(--accent)', 'var(--glow-c)');
+    line(stress, 15, 70, 'var(--accent2)', 'var(--glow-p)');
+    el('text', { x: 0, y: 126 }, svg).textContent = '21. Nov';
+    el('text', { x: 300, y: 126, 'text-anchor': 'end' }, svg).textContent = '4. Dez';
+  })();
+
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+</script>
+</body>
+</html>

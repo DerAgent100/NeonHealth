@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – VRChat OSC (3 Varianten)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1200px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  .phone { --bg: #07070d; --card: #10101a; --card2: #171724; --text: #ececff; --muted: #9a9ab8; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --good: #4ade80; --bad: #fb7185;
+           --glow-c: drop-shadow(0 0 4px #22d3ee); --glow-p: drop-shadow(0 0 5px #f472b6); --num: "Cascadia Mono", Consolas, monospace; --on-accent: #07070d;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --card2: #f6f7fb; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6;
+               --track: #e3e5ef; --accent: #0891b2; --accent2: #db2777; --good: #16a34a; --bad: #e11d48; --glow-c: none; --glow-p: none; --on-accent: #fff; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .section { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 18px 2px 10px; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .unit { font-size: 13px; color: var(--muted); margin-left: 3px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .sw { width: 42px; height: 24px; border-radius: 12px; background: var(--track); position: relative; flex: none; border: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .sw.on { background: var(--accent); }
+  .sw.on::after { left: 21px; background: var(--on-accent); }
+  .setrow { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-top: var(--border); font-size: 14px; gap: 10px; }
+  .setrow:first-of-type { border-top: none; }
+  .setrow .sub { margin: 2px 0 0; }
+  .dotl { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; }
+  .dotl.off { background: var(--bad); }
+  .code { font-family: var(--num); font-size: 12px; color: var(--accent); }
+
+  /* Variante 1: Kontrollzentrum */
+  .bigbtn { width: 100%; padding: 16px; border-radius: 12px; border: 1px solid var(--accent2); background: rgba(244,114,182,.1); color: var(--accent2); font-weight: 700; font-size: 16px; filter: var(--glow-p); }
+  .pulse-big { display: flex; align-items: baseline; gap: 6px; }
+  .pulse-big .num { font-size: 56px; line-height: 1; }
+  .chain { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 12px; }
+  .chain .node { text-align: center; flex: 1; }
+  .chain .node b { display: block; font-size: 18px; margin-bottom: 2px; }
+  .chain .ln { flex: .6; height: 2px; background: var(--accent); filter: var(--glow-c); }
+  .seg { display: flex; background: var(--card2); border: var(--border); border-radius: 10px; padding: 3px; margin-top: 10px; }
+  .seg span { flex: 1; text-align: center; font-size: 13px; padding: 7px 0; border-radius: 8px; color: var(--muted); }
+  .seg span.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+  /* Variante 2: Parameter-Liste */
+  .param { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 11px 0; border-top: var(--border); }
+  .param:first-of-type { border-top: none; }
+  .param .n { font-size: 14px; }
+  .param .p { font-family: var(--num); font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .param .v { font-family: var(--num); font-size: 14px; font-weight: 700; color: var(--accent); min-width: 44px; text-align: right; }
+  .add { text-align: center; color: var(--accent); font-size: 14px; padding: 10px 0 2px; border-top: var(--border); }
+  .log { font-family: var(--num); font-size: 12px; color: var(--muted); line-height: 1.7; background: var(--card2); border-radius: 8px; padding: 10px; margin-top: 8px; }
+  .log b { color: var(--accent); font-weight: 400; }
+
+  /* Variante 3: Chatbox-Designer */
+  .vrbubble { background: rgba(20,20,30,.92); color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.45; text-align: center;
+              font-family: "Segoe UI", sans-serif; border: 1px solid #333; }
+  .preview-scene { background: linear-gradient(180deg, #1b1033, #0b2230); border-radius: 10px; padding: 22px 18px 18px; position: relative; }
+  .preview-scene .tag { position: absolute; top: 8px; left: 10px; font-size: 11px; color: #b9b9d6; letter-spacing: .1em; text-transform: uppercase; }
+  .tpl { font-family: var(--num); font-size: 13px; background: var(--card2); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-top: 10px; line-height: 1.6; }
+  .tpl i { font-style: normal; color: var(--accent2); }
+  .vars { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .vars span { font-family: var(--num); font-size: 12px; padding: 5px 8px; border-radius: 6px; border: var(--border); color: var(--muted); }
+  .slider { height: 6px; background: var(--track); border-radius: 3px; position: relative; margin: 14px 0 6px; }
+  .slider b { position: absolute; left: 0; top: 0; bottom: 0; width: 35%; background: var(--accent); border-radius: 3px; }
+  .slider i { position: absolute; left: 35%; top: -6px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--text); }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 4: VRChat OSC</h1>
+    <p>Der Bereich zum Senden an VRChat. Live-Puls kommt per Bluetooth vom Band 9, Tageswerte (Schritte, Stress, SpO₂ …) aus Health Connect.
+       Gesendet wird wahlweise direkt vom Handy an den PC (Port 9000) oder über die PC-App. Drei Ansätze, was im Vordergrund steht.</p>
+  </div>
+
+  <div class="variants">
+    <!-- ================= Variante 1 ================= -->
+    <div class="variant">
+      <h2>1 · Kontrollzentrum</h2>
+      <p class="desc">Ein großer Start/Stop-Knopf, Live-Puls groß, die Verbindungskette Band → Handy → VRChat auf einen Blick. Einstellungen darunter als Schalter.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>21:14</span><span>● ● ● 62 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>VRChat</h1></div>
+        <div class="card">
+          <div class="row"><span class="label">Live-Puls</span><span class="sub" style="margin:0"><span class="dotl"></span>sendet seit 42 min</span></div>
+          <div class="pulse-big" style="margin-top:8px"><span class="num">96</span><span class="unit">bpm</span></div>
+          <div class="chain">
+            <div class="node"><b>⌚</b>Band 9</div><div class="ln"></div>
+            <div class="node"><b>📱</b>Handy</div><div class="ln"></div>
+            <div class="node"><b>🖥️</b>PC-App</div><div class="ln"></div>
+            <div class="node"><b>🥽</b>VRChat</div>
+          </div>
+        </div>
+        <button class="bigbtn">■ Senden stoppen</button>
+        <div class="card" style="margin-top:12px">
+          <span class="label">Senden über</span>
+          <div class="seg"><span>Handy direkt</span><span class="on">PC-App</span></div>
+        </div>
+        <div class="card">
+          <div class="setrow"><div>Puls als Avatar-Parameter<div class="sub">Pulsoid-kompatibel: HR, isHRBeat</div></div><button class="sw on"></button></div>
+          <div class="setrow"><div>Chatbox-Text<div class="sub">alle 5 s</div></div><button class="sw on"></button></div>
+          <div class="setrow"><div>Tageswerte<div class="sub">Schritte, Kalorien, Schlaf-Score</div></div><button class="sw on"></button></div>
+          <div class="setrow"><div>Stress &amp; SpO₂<div class="sub">wenn neu verfügbar</div></div><button class="sw"></button></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 2 ================= -->
+    <div class="variant">
+      <h2>2 · Parameter-Liste</h2>
+      <p class="desc">Für Avatar-Bastler: jeder gesendete Wert mit seinem OSC-Pfad und aktuellem Wert, frei hinzufügbar. Unten ein Live-Protokoll.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>21:14</span><span>● ● ● 62 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>VRChat OSC</h1><button class="sw on"></button></div>
+        <div class="card">
+          <div class="row"><span class="label">Ziel</span><span class="sub" style="margin:0"><span class="dotl"></span>verbunden</span></div>
+          <div class="row" style="margin-top:8px"><span class="code">192.168.178.24 : 9000</span><span class="sub" style="margin:0">PC-App</span></div>
+        </div>
+        <div class="card">
+          <div class="row"><span class="label">Parameter-Satz</span><span class="code">Pulsoid (Standard) ▾</span></div>
+          <div class="sub">Gleiche Namen wie Pulsoid OSC – Pulsoid-Prefabs funktionieren ohne Umbau.</div>
+        </div>
+        <div class="section">Gesendete Parameter</div>
+        <div class="card">
+          <div class="param"><div><div class="n">Herzfrequenz (int)</div><div class="p">/avatar/parameters/HR</div></div><span class="v">96</span><button class="sw on"></button></div>
+          <div class="param"><div><div class="n">Herzschlag (bool)</div><div class="p">…/isHRBeat</div></div><span class="v">true</span><button class="sw on"></button></div>
+          <div class="param"><div><div class="n">Schritte</div><div class="p">…/Steps</div></div><span class="v">8312</span><button class="sw on"></button></div>
+          <div class="param"><div><div class="n">Stress</div><div class="p">…/Stress</div></div><span class="v">41</span><button class="sw"></button></div>
+          <div class="param"><div><div class="n">SpO₂</div><div class="p">…/SpO2</div></div><span class="v">97</span><button class="sw"></button></div>
+          <div class="add">+ Parameter hinzufügen</div>
+        </div>
+        <div class="section">Live-Protokoll</div>
+        <div class="log">
+          21:14:07 <b>/HR</b> 96<br>21:14:07 <b>/isHRBeat</b> false<br>21:14:06 <b>/isHRBeat</b> true<br>
+          21:14:05 <b>/chatbox/input</b> "♥ 96 · 8.312 Schritte"<br>21:14:02 <b>/HR</b> 95
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+
+    <!-- ================= Variante 3 ================= -->
+    <div class="variant">
+      <h2>3 · Chatbox-Designer</h2>
+      <p class="desc">Im Mittelpunkt steht, was andere in VRChat sehen: Vorschau der Chatbox, Text-Vorlage mit Platzhaltern, Intervall. Parameter als kurze Liste.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>21:14</span><span>● ● ● 62 %</span></div>
+        <div class="nav"><button class="back">‹</button><h1>VRChat</h1><button class="sw on"></button></div>
+        <div class="card">
+          <span class="label">So sehen es andere</span>
+          <div class="preview-scene" style="margin-top:10px">
+            <span class="tag">Vorschau</span>
+            <div class="vrbubble">♥ 96 bpm<br>👣 8.312 Schritte · 😴 84</div>
+          </div>
+          <div class="tpl">♥ <i>{hr}</i> bpm<br>👣 <i>{steps}</i> Schritte · 😴 <i>{sleep_score}</i></div>
+          <div class="vars"><span>{hr}</span><span>{hr_max}</span><span>{steps}</span><span>{kcal}</span><span>{stress}</span><span>{spo2}</span><span>{sleep_score}</span><span>{mood}</span></div>
+        </div>
+        <div class="card">
+          <div class="row"><span class="label">Aktualisieren alle</span><span class="num">5 s</span></div>
+          <div class="slider"><b></b><i></i></div>
+          <div class="sub">VRChat erlaubt ca. alle 1,5 s eine Nachricht.</div>
+        </div>
+        <div class="card">
+          <div class="setrow"><div>Avatar-Parameter<div class="sub">Pulsoid: HR, isHRBeat · dazu Steps</div></div><button class="sw on"></button></div>
+          <div class="setrow"><div>Senden über<div class="sub">PC-App · 192.168.178.24</div></div><span class="sub" style="margin:0">ändern ›</span></div>
+        </div>
+      </div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+  document.querySelectorAll('.sw').forEach(s => s.addEventListener('click', () => s.classList.toggle('on')));
+  document.querySelectorAll('.seg span').forEach(s => s.addEventListener('click', () => { s.parentElement.querySelectorAll('span').forEach(x => x.classList.remove('on')); s.classList.add('on'); }));
+</script>
+</body>
+</html>

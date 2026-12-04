@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Vorschau – Detailansicht Kombination</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #d9dde3; color: #1f2937; padding: 32px 24px 64px; }
+  .page-head { max-width: 1100px; margin: 0 auto 28px; }
+  .page-head h1 { font-size: 22px; margin-bottom: 6px; }
+  .page-head p { color: #4b5563; font-size: 14px; line-height: 1.5; }
+  .page-head ol { color: #4b5563; font-size: 14px; line-height: 1.6; margin: 8px 0 0 20px; }
+  .variants { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .variant { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .variant h2 { font-size: 17px; }
+  .variant .desc { font-size: 13px; color: #4b5563; max-width: 340px; text-align: center; line-height: 1.45; }
+  .toggle { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+
+  .phone { --bg: #07070d; --card: #10101a; --text: #ececff; --muted: #8b8bab; --accent: #22d3ee; --accent2: #f472b6;
+           --border: 1px solid #262640; --track: #1f1f33; --deep: #6366f1; --light: #22d3ee; --rem: #f472b6; --wake: #facc15;
+           --good: #4ade80; --bad: #fb7185; --glow-c: drop-shadow(0 0 4px #22d3ee); --glow-p: drop-shadow(0 0 5px #f472b6);
+           --num: "Cascadia Mono", Consolas, monospace;
+           width: 360px; height: 760px; border-radius: 40px; border: 10px solid #111; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+  .phone.tall { height: auto; }
+  .phone.alt { --bg: #eef0f7; --card: #fff; --text: #111127; --muted: #5b5b7a; --border: 1px solid #d6d8e6; --track: #e3e5ef;
+               --accent: #0891b2; --accent2: #db2777; --light: #0891b2; --rem: #db2777; --good: #16a34a; --bad: #e11d48;
+               --glow-c: none; --glow-p: none; }
+  .screen { height: 100%; overflow-y: auto; padding: 0 16px 30px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 6px 4px; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+  .nav .back { width: 34px; height: 34px; border-radius: 10px; border: var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .nav h1 { font-size: 20px; font-weight: 600; flex: 1; }
+  .nav .more { color: var(--muted); font-size: 20px; }
+
+  .card { background: var(--card); border: var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .section { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 20px 2px 10px; }
+  .num { font-family: var(--num); font-weight: 700; }
+  .unit { font-size: 13px; color: var(--muted); margin: 0 4px 0 2px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .up { color: var(--good); font-weight: 600; } .dn { color: var(--bad); font-weight: 600; }
+
+  .seg { display: flex; background: var(--card); border: var(--border); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+  .seg button { flex: 1; font: inherit; font-size: 13px; padding: 7px 0; border-radius: 8px; color: var(--muted); background: none; border: none; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: var(--bg); font-weight: 700; }
+
+  .headrow { display: flex; justify-content: space-between; align-items: flex-start; }
+  .big .num { font-size: 34px; }
+  .score { text-align: center; }
+  .score svg circle { fill: none; stroke-width: 7; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  svg text { font-family: "Segoe UI", sans-serif; font-size: 10px; fill: var(--muted); }
+  .chart { margin-top: 10px; min-height: 170px; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stats .card { margin: 0; }
+  .stats .num { font-size: 20px; display: block; margin-top: 6px; }
+
+  .insight { display: flex; gap: 12px; align-items: flex-start; }
+  .insight .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; flex: none;
+                 background: rgba(34,211,238,.12); color: var(--accent); }
+  .insight .ic.p { background: rgba(244,114,182,.12); color: var(--accent2); }
+  .insight .ic.g { background: rgba(74,222,128,.12); color: var(--good); }
+  .insight b { font-size: 14px; display: block; margin-bottom: 2px; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal .h { font-size: 10px; color: var(--muted); text-align: center; }
+  .cal .d { aspect-ratio: 1; border-radius: 6px; font-size: 10px; display: grid; place-items: center; font-family: var(--num); color: #07070d; }
+  .select { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 5px 10px; border: 1px solid var(--accent2); color: var(--accent2); border-radius: 8px; }
+  .chips { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .chipr { display: flex; justify-content: space-between; font-size: 13px; padding: 9px 11px; border-radius: 8px; background: var(--track); }
+  .chipr .num { font-size: 12px; }
+  .list .rowi { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: var(--border); font-size: 13px; }
+  .list .rowi:first-of-type { border-top: none; }
+  .pill { font-family: var(--num); font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--track); }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Design-Vorschau 2b: Detailansicht als Kombination (Stil B)</h1>
+    <p>Eine durchgehende Seite, von oben nach unten:</p>
+    <ol>
+      <li><b>Zeitachse (aus 1):</b> Zeitraum-Umschalter, großer Wert, Score und Diagramm. Das Diagramm wechselt passend zum Zeitraum:
+          <i>Tag</i> = Schlafverlauf der Nacht, <i>Woche</i> = Phasen-Balken, <i>Monat</i> = Farbkalender, <i>Jahr</i> = Monats-Durchschnitte. Probier die Knöpfe aus.</li>
+      <li><b>Kennzahlen (aus 1)</b></li>
+      <li><b>Erkenntnisse (aus 2):</b> automatisch erkannte Muster im Klartext</li>
+      <li><b>Vergleich und Tagebuch-Einfluss (aus 3)</b></li>
+      <li><b>Liste der einzelnen Nächte (aus 1):</b> Tippen öffnet den Tag</li>
+    </ol>
+  </div>
+
+  <div class="variants">
+    <div class="variant">
+      <h2>So sieht es auf dem Handy aus</h2>
+      <p class="desc">Normale Handy-Größe, zum Scrollen und Klicken.</p>
+      <div class="phone" id="p1"><div class="screen"></div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+    <div class="variant">
+      <h2>Ganze Seite auf einen Blick</h2>
+      <p class="desc">Dieselbe Seite komplett ausgeklappt, damit du die Reihenfolge siehst.</p>
+      <div class="phone tall" id="p2"><div class="screen"></div></div>
+      <button class="toggle">Hell / Dunkel</button>
+    </div>
+  </div>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+  const periods = {
+    Tag:   { label: 'Letzte Nacht · Fr, 4. Dez', h: '7', m: '12', delta: '<span class="up">▲ 10 min</span> zum Wochenschnitt', score: 84 },
+    Woche: { label: 'Ø pro Nacht · 28. Nov – 4. Dez', h: '7', m: '02', delta: '<span class="up">▲ 18 min</span> zur Vorwoche', score: 81 },
+    Monat: { label: 'Ø pro Nacht · November', h: '6', m: '51', delta: '<span class="dn">▼ 6 min</span> zum Oktober', score: 78 },
+    Jahr:  { label: 'Ø pro Nacht · 2026', h: '6', m: '58', delta: '<span class="up">▲ 21 min</span> zu 2025', score: 79 },
+  };
+
+  const tpl = () => `
+    <div class="status"><span>9:41</span><span>● ● ● 85 %</span></div>
+    <div class="nav"><button class="back">‹</button><h1>Schlaf</h1><span class="more">⋯</span></div>
+    <div class="seg">${Object.keys(periods).map(p => `<button data-p="${p}" class="${p === 'Woche' ? 'on' : ''}">${p}</button>`).join('')}</div>
+
+    <div class="card">
+      <div class="headrow">
+        <div>
+          <span class="label js-label"></span>
+          <div class="big" style="margin-top:6px"><span class="num js-h"></span><span class="unit">h</span><span class="num js-m"></span><span class="unit">min</span></div>
+          <div class="sub js-delta"></div>
+        </div>
+        <div class="score">
+          <svg width="60" height="60" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" style="stroke:var(--track)"/>
+            <circle class="js-ring" cx="30" cy="30" r="24" style="stroke:var(--accent);filter:var(--glow-c)" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+            <text class="js-score" x="30" y="35" text-anchor="middle" style="font-family:Consolas,monospace;font-size:15px;font-weight:700;fill:var(--text)"></text>
+          </svg>
+          <div class="sub" style="margin:0">Score</div>
+        </div>
+      </div>
+      <div class="chart js-chart"></div>
+    </div>
+
+    <div class="stats">
+      <div class="card"><span class="label">Ø Tiefschlaf</span><span class="num">1:22</span></div>
+      <div class="card"><span class="label">Ø REM</span><span class="num">1:35</span></div>
+      <div class="card"><span class="label">Ø Einschlafen</span><span class="num">23:41</span></div>
+      <div class="card"><span class="label">Ø Ruhepuls</span><span class="num">54</span></div>
+    </div>
+
+    <div class="section">Erkenntnisse</div>
+    <div class="card insight"><div class="ic g">↑</div><div><b>Sport hilft dir beim Schlafen</b><div class="sub">An Trainingstagen schläfst du im Schnitt 26 min länger und hast 14 % mehr Tiefschlaf.</div></div></div>
+    <div class="card insight"><div class="ic p">☾</div><div><b>Spät ins Bett kostet Punkte</b><div class="sub">Nach 23:30 eingeschlafen: Score im Schnitt 9 Punkte niedriger.</div></div></div>
+
+    <div class="section">Zusammenhänge</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="label">Vergleich</span><span class="select">Schlaf ✕ Stress ▾</span></div>
+      <svg class="js-compare" width="100%" height="130" viewBox="0 0 300 130" style="margin-top:10px"></svg>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Schlafdauer</span><span><i style="background:var(--accent2)"></i>Stress (Tag davor)</span></div>
+      <div class="sub" style="margin-top:8px">Bei hohem Stress schläfst du im Schnitt 41 min kürzer.</div>
+    </div>
+    <div class="card">
+      <span class="label">Einfluss aus dem Tagebuch</span>
+      <div class="chips">
+        <div class="chipr"><span>🏃 Training</span><span class="num up">+0:26</span></div>
+        <div class="chipr"><span>☕ Kaffee nach 16 Uhr</span><span class="num dn">−0:31</span></div>
+        <div class="chipr"><span>🍷 Alkohol</span><span class="num dn">Score −12</span></div>
+        <div class="chipr"><span>🎮 VR nach 23 Uhr</span><span class="num dn">−0:18</span></div>
+      </div>
+    </div>
+
+    <div class="section">Nächte</div>
+    <div class="card list">
+      <div class="rowi"><span>Fr, 4. Dez</span><span class="sub" style="margin:0">23:12 – 06:24</span><span class="pill">84</span></div>
+      <div class="rowi"><span>Do, 3. Dez</span><span class="sub" style="margin:0">00:31 – 06:55</span><span class="pill">71</span></div>
+      <div class="rowi"><span>Mi, 2. Dez</span><span class="sub" style="margin:0">22:58 – 07:04</span><span class="pill">90</span></div>
+      <div class="rowi"><span>Di, 1. Dez</span><span class="sub" style="margin:0">23:40 – 06:50</span><span class="pill">80</span></div>
+    </div>`;
+
+  // ---------- Diagramme je Zeitraum ----------
+  function chartDay(box) {
+    const svg = el('svg', { width: '100%', height: 150, viewBox: '0 0 300 150' }, box);
+    const lv = { W: 14, R: 44, L: 74, D: 104 };
+    const seq = 'LLDDLLRLLDDLRRWLLDLRRRLLRRW'.split('');
+    const step = 260 / seq.length;
+    let d = '';
+    seq.forEach((s, i) => { const x = 40 + i * step, y = lv[s]; d += (i ? ` L${x},${y}` : `M${x},${y}`) + ` L${x + step},${y}`; });
+    [['Wach',14],['REM',44],['Leicht',74],['Tief',104]].forEach(([t, y]) => {
+      el('text', { x: 0, y: y + 3 }, svg).textContent = t;
+      el('line', { x1: 40, x2: 300, y1: y, y2: y, stroke: 'var(--track)' }, svg);
+    });
+    el('path', { d, fill: 'none', stroke: 'var(--accent2)', 'stroke-width': 2.5, style: 'filter:var(--glow-p)', 'stroke-linejoin': 'round' }, svg);
+    el('text', { x: 40, y: 135 }, svg).textContent = '23:12';
+    el('text', { x: 300, y: 135, 'text-anchor': 'end' }, svg).textContent = '06:24';
+    legend(box, true);
+  }
+  function chartWeek(box) {
+    const svg = el('svg', { width: '100%', height: 170, viewBox: '0 0 300 170' }, box);
+    const days = ['Sa','So','Mo','Di','Mi','Do','Fr'];
+    const data = [[1.2,3.6,1.6,.4],[1.5,3.5,1.8,.4],[1.0,3.2,1.3,.4],[1.4,3.8,1.9,.4],[1.6,4.0,2.0,.5],[1.1,3.4,1.5,.4],[1.4,3.7,1.7,.4]];
+    const colors = ['var(--deep)','var(--light)','var(--rem)','var(--wake)'];
+    const H = 140, max = 9, bw = 26, gap = (300 - 7 * bw) / 7, y8 = H - 8 / max * H;
+    el('line', { x1: 0, x2: 300, y1: y8, y2: y8, stroke: 'var(--muted)', 'stroke-dasharray': '4 4' }, svg);
+    el('text', { x: 298, y: y8 - 4, 'text-anchor': 'end' }, svg).textContent = 'Ziel 8 h';
+    data.forEach((d, i) => {
+      let y = H; const x = gap / 2 + i * (bw + gap);
+      d.forEach((v, j) => { const h = v / max * H; y -= h; el('rect', { x, y: y + .5, width: bw, height: Math.max(h - 1, 0), rx: 3, fill: colors[j] }, svg); });
+      el('text', { x: x + bw / 2, y: 162, 'text-anchor': 'middle' }, svg).textContent = days[i];
+    });
+    legend(box);
+  }
+  function chartMonth(box) {
+    const cal = document.createElement('div'); cal.className = 'cal'; box.appendChild(cal);
+    'MDMDFSS'.split('').forEach(h => { const e = document.createElement('div'); e.className = 'h'; e.textContent = h; cal.appendChild(e); });
+    const scores = [78,82,65,88,71,90,84,58,76,80,86,73,69,91,77,83,62,79,85,88,74,70,81,93,67,75,84,87,72,80];
+    const col = s => s < 60 ? '#3b3b5c' : s < 75 ? '#6366f1' : s < 85 ? '#22d3ee' : '#4ade80';
+    for (let i = 0; i < 5; i++) cal.appendChild(document.createElement('div'));
+    scores.forEach((s, i) => { const e = document.createElement('div'); e.className = 'd'; e.style.background = col(s); e.textContent = i + 1; if (s < 60) e.style.color = '#ccc'; cal.appendChild(e); });
+    const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = '<span><i style="background:#3b3b5c"></i>&lt; 60</span><span><i style="background:#6366f1"></i>60–74</span><span><i style="background:#22d3ee"></i>75–84</span><span><i style="background:#4ade80"></i>85+</span>';
+    box.appendChild(lg);
+  }
+  function chartYear(box) {
+    const svg = el('svg', { width: '100%', height: 170, viewBox: '0 0 300 170' }, box);
+    const m = 'JFMAMJJASOND'.split(''), v = [6.6,6.7,6.9,7.0,7.1,6.8,6.9,7.2,7.0,6.9,6.85,7.03];
+    const H = 140, bw = 16, gap = (300 - 12 * bw) / 12;
+    v.forEach((n, i) => {
+      const x = gap / 2 + i * (bw + gap), h = (n - 5.5) / 2.5 * H;
+      el('rect', { x, y: H - h, width: bw, height: h, rx: 3, fill: i === 11 ? 'var(--accent2)' : 'var(--accent)', style: `filter:${i === 11 ? 'var(--glow-p)' : 'none'}` }, svg);
+      el('text', { x: x + bw / 2, y: 162, 'text-anchor': 'middle' }, svg).textContent = m[i];
+    });
+  }
+  function legend(box, dayOnly) {
+    const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = dayOnly ? '<span>Tiefschlaf 1:24 · REM 1:41 · 2× wach</span>'
+      : '<span><i style="background:var(--deep)"></i>Tief</span><span><i style="background:var(--light)"></i>Leicht</span><span><i style="background:var(--rem)"></i>REM</span><span><i style="background:var(--wake)"></i>Wach</span>';
+    box.appendChild(lg);
+  }
+  const charts = { Tag: chartDay, Woche: chartWeek, Monat: chartMonth, Jahr: chartYear };
+
+  function setPeriod(root, p) {
+    const d = periods[p], circ = 2 * Math.PI * 24;
+    root.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+    root.querySelector('.js-label').textContent = d.label;
+    root.querySelector('.js-h').textContent = d.h;
+    root.querySelector('.js-m').textContent = d.m;
+    root.querySelector('.js-delta').innerHTML = d.delta;
+    root.querySelector('.js-score').textContent = d.score;
+    root.querySelector('.js-ring').setAttribute('stroke-dasharray', `${circ * d.score / 100} ${circ}`);
+    const box = root.querySelector('.js-chart'); box.innerHTML = ''; charts[p](box);
+  }
+
+  function compare(svg) {
+    const sleep = [6.8,7.2,5.9,7.5,8.1,6.4,7.2,6.9,7.6,6.1,7.4,7.8,6.6,7.1];
+    const stress = [35,28,62,25,20,48,32,38,22,58,30,24,45,33];
+    const line = (v, mn, mx, stroke, glow) => {
+      const d = v.map((n, i) => `${i ? 'L' : 'M'}${i / (v.length - 1) * 300},${110 - (n - mn) / (mx - mn) * 100}`).join(' ');
+      el('path', { d, fill: 'none', stroke, 'stroke-width': 2.5, style: `filter:${glow}`, 'stroke-linejoin': 'round' }, svg);
+    };
+    [10, 60, 110].forEach(y => el('line', { x1: 0, x2: 300, y1: y, y2: y, stroke: 'var(--track)' }, svg));
+    line(sleep, 5.5, 8.5, 'var(--accent)', 'var(--glow-c)');
+    line(stress, 15, 70, 'var(--accent2)', 'var(--glow-p)');
+    el('text', { x: 0, y: 126 }, svg).textContent = '21. Nov';
+    el('text', { x: 300, y: 126, 'text-anchor': 'end' }, svg).textContent = '4. Dez';
+  }
+
+  document.querySelectorAll('.phone').forEach(ph => {
+    const scr = ph.querySelector('.screen');
+    scr.innerHTML = tpl();
+    compare(scr.querySelector('.js-compare'));
+    setPeriod(scr, 'Woche');
+    scr.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setPeriod(scr, b.dataset.p)));
+  });
+  document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => b.previousElementSibling.classList.toggle('alt')));
+</script>
+</body>
+</html>
