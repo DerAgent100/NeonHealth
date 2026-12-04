@@ -5,7 +5,16 @@
 package nodomain.freeyourgadget.gadgetbridge.util;
 
 public final class GB {
+    public static final int INFO = 1;
+    public static final int WARN = 2;
+    public static final int ERROR = 3;
+
     private GB() {}
+
+    /** Hinweise werden in NeonHealth nur geloggt. */
+    public static void toast(android.content.Context context, int messageRes, int length, int severity) {}
+    public static void toast(android.content.Context context, String message, int length, int severity) {}
+    public static void toast(android.content.Context context, String message, int length, int severity, Throwable t) {}
 
     public static byte[] hexStringToByteArray(String s) {
         String h = s.replaceAll("\s", "");

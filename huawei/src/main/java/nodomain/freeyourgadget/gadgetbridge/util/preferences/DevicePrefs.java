@@ -10,6 +10,9 @@ public class DevicePrefs {
 
     public DevicePrefs(SharedPreferences preferences) { this.preferences = preferences; }
     public SharedPreferences getPreferences() { return preferences; }
+    /** NeonHealth fragt den Akku selbst ab. */
+    public boolean getBatteryPollingEnabled() { return false; }
+    public int getBatteryPollingIntervalMinutes() { return 0; }
     public int getInt(String key, int def) { return preferences.getInt(key, def); }
     public boolean getBoolean(String key, boolean def) { return preferences.getBoolean(key, def); }
     public String getString(String key, String def) { return preferences.getString(key, def); }

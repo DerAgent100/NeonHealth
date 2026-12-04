@@ -6,6 +6,12 @@ package nodomain.freeyourgadget.gadgetbridge.model;
 
 /** Nutzerdaten für Berechnungen (Alter, Größe, Gewicht). Wird von NeonHealth befüllt. */
 public class ActivityUser {
+    public static final String PREF_USER_STEPS_GOAL = "fitness_goal";
+    public static final int defaultUserStepsGoal = 10000;
+    public static final int GENDER_FEMALE = 0;
+    public static final int GENDER_MALE = 1;
+    public static final int GENDER_OTHER = 2;
+
     public static int age = 30;
     public static int heightCm = 175;
     public static int weightKg = 75;
@@ -15,4 +21,5 @@ public class ActivityUser {
     public int getHeightCm() { return heightCm; }
     public int getWeightKg() { return weightKg; }
     public int getGender() { return gender; }
+    public java.time.LocalDate getDateOfBirth() { return java.time.LocalDate.now().minusYears(age).withDayOfYear(1); }
 }

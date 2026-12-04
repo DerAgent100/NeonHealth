@@ -13,6 +13,7 @@ public final class R {
         public static final int workout_posture_type_upright = de.neonhealth.huawei.R.string.workout_posture_type_upright;
         public static final int workout_posture_type_sitting = de.neonhealth.huawei.R.string.workout_posture_type_sitting;
         public static final int activity_type_swimming = de.neonhealth.huawei.R.string.activity_type_swimming;
+        public static final int battery_polling_failed_start = de.neonhealth.huawei.R.string.battery_polling_failed_start;
         public static final int activity_type_other = de.neonhealth.huawei.R.string.activity_type_other;
     }
 }
