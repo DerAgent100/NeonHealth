@@ -93,7 +93,7 @@ fun SettingsScreen(app: AppContainer, wide: Boolean) {
                     if (s.lastHealthImport > 0) "zuletzt gelesen ${ago(s.lastHealthImport, tick)} · ${data.healthDays.size} Tage" else "noch nicht verbunden",
                     onClick = { app.nav.go(Screen.SettingsSources) })
                 Divider()
-                SettingRow("⌚", s.bandName.ifBlank { "Band (Bluetooth)" }, "Live-Puls · ${band.text}", onClick = { app.nav.go(Screen.SettingsSources) })
+                SettingRow("⌚", s.bandName.ifBlank { "Band" }, "Verwaltung · ${band.text}", onClick = { app.nav.go(if (s.bandAddress.isNotBlank()) Screen.Band else Screen.SettingsSources) })
             }
         }
 

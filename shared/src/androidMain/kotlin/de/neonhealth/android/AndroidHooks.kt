@@ -16,6 +16,7 @@ import de.neonhealth.platform.LiveHr
 import de.neonhealth.platform.PlatformHooks
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
 
 /** Android-spezifische Funktionen (Health Connect, Bluetooth, Hintergrund, Benachrichtigungen). */
 class AndroidHooks(private val ctx: Context) : PlatformHooks {
@@ -37,6 +38,38 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     var runtimePermissionLauncher: ((Array<String>) -> Unit)? = null
 
     override val scanResults: StateFlow<List<BandDevice>> get() = ble.scanResults
+
+    private val bandInfoFlow by lazy {
+        kotlinx.coroutines.flow.MutableStateFlow(de.neonhealth.platform.BandInfo()).also { out ->
+            app.scope.launch {
+                huawei.info.collect { i ->
+                    out.value = de.neonhealth.platform.BandInfo(isHuaweiBand(), i.state, i.detail, i.battery, i.model, i.firmware, i.lastSync, i.syncing)
+                }
+            }
+        }
+    }
+    override val bandInfo: StateFlow<de.neonhealth.platform.BandInfo> get() = bandInfoFlow
+
+    override fun syncBand() { huawei.syncData() }
+    override fun applyBandSetting(setting: de.neonhealth.platform.BandSetting) { huawei.applySetting(setting) }
+    override fun forgetBandPairing() { huawei.forgetPairing() }
+
+    override fun hasNotificationAccess(): Boolean =
+        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+
+    override fun openNotificationAccess() {
+        ctx.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    override fun installedApps(): List<de.neonhealth.platform.AppEntry> {
+        val pm = ctx.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(launcher, 0)
+            .map { de.neonhealth.platform.AppEntry(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+            .filter { it.packageName != ctx.packageName }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+    }
 
     override fun requestHealthPermissions() {
         healthPermissionLauncher?.invoke(health.permissions)

@@ -144,6 +144,19 @@ data class Settings(
     val bandActive: Boolean = false,
     val bandName: String = "",
     val lastHealthImport: Long = 0,
+    // Band-Einstellungen (werden ans Band geschickt)
+    val bandHrAuto: Boolean = true,
+    val bandSpo2Auto: Boolean = true,
+    val bandStressAuto: Boolean = false,
+    val bandTruSleep: Boolean = true,
+    val bandLiftWrist: Boolean = true,
+    val bandWearLeft: Boolean = true,
+    val bandDndEnabled: Boolean = false,
+    val bandDndStart: String = "23:00",
+    val bandDndEnd: String = "07:00",
+    // Benachrichtigungen ans Band
+    val notifyCalls: Boolean = true,
+    val notifyApps: List<String> = emptyList(),
     /** Letzter Datenabruf direkt vom Huawei-Band. */
     val bandLastSync: Long = 0,
     // VRChat

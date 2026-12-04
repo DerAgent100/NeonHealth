@@ -373,6 +373,71 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         Log.d(TAG, "Unaufgefordertes Paket: Dienst ${packet.serviceId} Befehl ${packet.commandId}")
     }
 
+    // ------------------------------------------------------------------
+    // Einstellungen und Benachrichtigungen ans Band
+    // ------------------------------------------------------------------
+
+    /** Schreibt die NeonHealth-Einstellung in die Geräte-Einstellungen und schickt sie ans Band. */
+    fun applySetting(setting: de.neonhealth.platform.BandSetting) {
+        val p = provider ?: return
+        if (!isReady) return
+        val s = app.store.settings.value
+        val prefs = GBApplication.getDeviceSpecificSharedPrefs(p.device.address).edit()
+        val K = nodomain.freeyourgadget.gadgetbridge.activities.devicesettings.DeviceSettingsPreferenceConst::class.java
+        fun key(name: String) = K.getField(name).get(null) as String
+        val req: Request = when (setting) {
+            de.neonhealth.platform.BandSetting.HEART_RATE_AUTO -> {
+                prefs.putBoolean(key("PREF_HEARTRATE_AUTOMATIC_ENABLE"), s.bandHrAuto).apply(); SetAutomaticHeartrateRequest(p)
+            }
+            de.neonhealth.platform.BandSetting.SPO2_AUTO -> {
+                prefs.putBoolean(key("PREF_SPO_AUTOMATIC_ENABLE"), s.bandSpo2Auto).apply(); SetAutomaticSpoRequest(p)
+            }
+            de.neonhealth.platform.BandSetting.STRESS_AUTO -> SetStressRequest(p, s.bandStressAuto)
+            de.neonhealth.platform.BandSetting.TRUSLEEP -> SetTruSleepRequest(p)
+            de.neonhealth.platform.BandSetting.LIFT_WRIST -> {
+                prefs.putBoolean(key("PREF_LIFTWRIST_NOSHED"), s.bandLiftWrist).apply(); SetActivateOnLiftRequest(p)
+            }
+            de.neonhealth.platform.BandSetting.WEAR_LEFT -> {
+                prefs.putString(key("PREF_WEARLOCATION"), if (s.bandWearLeft) "left" else "right").apply(); SetWearLocationRequest(p)
+            }
+            de.neonhealth.platform.BandSetting.DND -> {
+                prefs.putString(key("PREF_DO_NOT_DISTURB"), if (s.bandDndEnabled) "scheduled" else "off")
+                    .putString(key("PREF_DO_NOT_DISTURB_START"), s.bandDndStart)
+                    .putString(key("PREF_DO_NOT_DISTURB_END"), s.bandDndEnd).apply()
+                SendDndDeleteRequest(p).also { it.nextRequest(SendDndAddRequest(p)) }
+            }
+        }
+        runCatching { req.doPerform() }.onFailure { Log.w(TAG, "Einstellung $setting fehlgeschlagen", it) }
+    }
+
+    private var notificationId = 0
+
+    /** Handy-Benachrichtigung ans Band schicken. */
+    fun sendNotification(appId: String, appName: String, title: String?, text: String?) {
+        val p = provider ?: return
+        if (!isReady) return
+        val spec = nodomain.freeyourgadget.gadgetbridge.model.NotificationSpec(++notificationId).apply {
+            this.sourceAppId = appId; this.sourceName = appName; this.title = title; this.body = text
+            this.type = nodomain.freeyourgadget.gadgetbridge.model.NotificationType.UNKNOWN
+        }
+        runCatching { SendNotificationRequest(p).apply { buildNotificationTLVFromNotificationSpec(spec) }.doPerform() }
+            .onFailure { Log.w(TAG, "Benachrichtigung fehlgeschlagen", it) }
+    }
+
+    /** Eingehenden Anruf am Band anzeigen (bzw. beenden). */
+    fun sendCall(name: String?, number: String?, incoming: Boolean) {
+        val p = provider ?: return
+        if (!isReady) return
+        val spec = nodomain.freeyourgadget.gadgetbridge.model.CallSpec().apply {
+            this.name = name; this.number = number
+            this.command = if (incoming) nodomain.freeyourgadget.gadgetbridge.model.CallSpec.CALL_INCOMING else nodomain.freeyourgadget.gadgetbridge.model.CallSpec.CALL_END
+        }
+        runCatching {
+            if (incoming) SendNotificationRequest(p).apply { buildNotificationTLVFromCallSpec(spec) }.doPerform()
+            else StopNotificationRequest(p, 1.toByte()).doPerform()
+        }.onFailure { Log.w(TAG, "Anruf-Anzeige fehlgeschlagen", it) }
+    }
+
     /** Zugriff für Benachrichtigungen und Einstellungen. */
     val supportProvider: HuaweiSupportProvider? get() = provider
     val isReady: Boolean get() = info.value.state == HuaweiSupportProvider.STATE_READY

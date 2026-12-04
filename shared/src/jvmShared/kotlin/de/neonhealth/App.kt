@@ -57,6 +57,9 @@ private fun ScreenContent(app: AppContainer, screen: Screen, wide: Boolean) {
         Screen.SettingsReminders -> RemindersScreen(app)
         Screen.SettingsAppearance -> AppearanceScreen(app)
         Screen.About -> AboutScreen(app)
+        Screen.Band -> de.neonhealth.ui.band.BandScreen(app)
+        Screen.BandApps -> de.neonhealth.ui.band.BandAppsScreen(app)
+        Screen.HuaweiImport -> de.neonhealth.ui.band.HuaweiImportScreen(app)
     }
 }
 

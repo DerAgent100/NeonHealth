@@ -14,6 +14,23 @@ enum class BandStatus(val text: String) {
     RECONNECTING("Verbindung verloren, verbinde neu …"),
 }
 
+/** Zustand der direkten Band-Verbindung (Huawei). */
+data class BandInfo(
+    val isHuawei: Boolean = false,
+    val state: String = "",
+    val detail: String = "",
+    val battery: Int = -1,
+    val model: String = "",
+    val firmware: String = "",
+    val lastSync: Long = 0,
+    val syncing: Boolean = false,
+)
+
+/** Einstellungen, die direkt ans Band geschickt werden. */
+enum class BandSetting { HEART_RATE_AUTO, SPO2_AUTO, STRESS_AUTO, TRUSLEEP, LIFT_WRIST, DND, WEAR_LEFT }
+
+data class AppEntry(val packageName: String, val label: String)
+
 data class BandDevice(val name: String, val address: String, val hasHrService: Boolean, val rssi: Int)
 
 /** Plattform-spezifische Funktionen. Desktop nutzt die leeren Standardwerte. */
@@ -36,6 +53,17 @@ interface PlatformHooks {
     fun disconnectBand() {}
 
     /** Hintergrunddienst (Live-Puls + OSC) passend zu den Einstellungen starten/stoppen. */
+    /** Direkte Band-Verbindung (nur Android, Huawei). */
+    val bandInfo: StateFlow<BandInfo> get() = MutableStateFlow(BandInfo())
+    fun syncBand() {}
+    fun applyBandSetting(setting: BandSetting) {}
+    fun forgetBandPairing() {}
+
+    /** Benachrichtigungen ans Band. */
+    fun hasNotificationAccess(): Boolean = false
+    fun openNotificationAccess() {}
+    fun installedApps(): List<AppEntry> = emptyList()
+
     fun refreshLiveService() {}
     fun scheduleBackgroundWork() {}
     fun setAutostart(enabled: Boolean): String? = null

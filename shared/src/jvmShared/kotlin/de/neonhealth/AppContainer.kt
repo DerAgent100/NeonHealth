@@ -30,6 +30,9 @@ sealed class Screen {
     data object SettingsReminders : Screen()
     data object SettingsAppearance : Screen()
     data object About : Screen()
+    data object Band : Screen()
+    data object BandApps : Screen()
+    data object HuaweiImport : Screen()
 }
 
 class Navigator {
