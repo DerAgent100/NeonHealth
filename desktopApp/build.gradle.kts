@@ -40,3 +40,12 @@ compose.desktop {
         }
     }
 }
+
+// Entwickler-Werkzeug: Vorschaubilder mit Beispieldaten erzeugen
+tasks.register<JavaExec>("screenshots") {
+    group = "neonhealth"
+    description = "Rendert Bildschirme mit Beispieldaten nach build/screens"
+    mainClass.set("de.neonhealth.desktop.DevScreenshotsKt")
+    classpath = sourceSets["main"].runtimeClasspath
+    workingDir = layout.projectDirectory.asFile
+}
