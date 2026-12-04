@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NeonHealth"
-include(":shared", ":androidApp", ":desktopApp")
+include(":shared", ":androidApp", ":desktopApp", ":huawei")

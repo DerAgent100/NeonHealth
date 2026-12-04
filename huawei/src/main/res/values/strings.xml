@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hr_settings_zones_calculation_method_mhr">Maximalpuls</string>
+    <string name="hr_settings_zones_calculation_method_hrr">Herzfrequenzreserve</string>
+    <string name="hr_settings_zones_calculation_method_lthr">Laktatschwelle</string>
+    <string name="workout_posture_type_upright">Aufrecht</string>
+    <string name="workout_posture_type_sitting">Sitzend</string>
+    <string name="activity_type_swimming">Schwimmen</string>
+    <string name="activity_type_other">Sonstiges</string>
+</resources>
