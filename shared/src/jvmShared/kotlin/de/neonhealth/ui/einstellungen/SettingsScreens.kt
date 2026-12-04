@@ -243,7 +243,8 @@ fun SourcesScreen(app: AppContainer) {
     val tick = rememberTicker()
     var info by remember { mutableStateOf("") }
     var hasPerm by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(Unit) { hasPerm = app.hooks.hasHealthPermissions() }
+    // regelmäßig prüfen, damit die Anzeige nach dem Berechtigungsdialog stimmt
+    LaunchedEffect(Unit) { while (true) { hasPerm = app.hooks.hasHealthPermissions(); kotlinx.coroutines.delay(2_000) } }
 
     Column {
         TopBar("Datenquellen", onBack = { app.nav.back() })

@@ -114,7 +114,7 @@ fun StartScreen(app: AppContainer, columns: Int) {
                     }
                 }
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
-                    Text("♥ ", color = c.accent2, fontSize = 22.sp, modifier = Modifier.padding(bottom = 8.dp))
+                    Text("♥︎ ", color = c.accent2, fontSize = 22.sp, modifier = Modifier.padding(bottom = 8.dp))
                     Num(fresh?.bpm?.toString() ?: "–", 52.sp)
                     Text(" bpm", fontSize = 13.sp, color = c.muted, modifier = Modifier.padding(bottom = 10.dp))
                 }

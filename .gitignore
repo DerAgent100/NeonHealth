@@ -29,3 +29,6 @@ settings.json
 
 # Cache des Design-Prüfwerkzeugs
 .impeccable/hook.cache.json
+
+# Fertige Installationsdateien (zu groß fürs Repo)
+dist/

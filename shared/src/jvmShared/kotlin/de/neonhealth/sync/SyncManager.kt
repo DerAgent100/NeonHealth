@@ -25,8 +25,7 @@ class SyncManager(private val store: Store, private val isDesktop: Boolean) {
             val msgs = mutableListOf<String>()
             var error = ""
             if (s.syncPassword.isBlank()) {
-                val m = "Kein Abgleich-Passwort gesetzt"
-                store.updateSettings { it.copy(lastSyncError = m) }
+                val m = "Abgleich noch nicht eingerichtet (Einstellungen → Abgleich)"
                 _state.value = SyncState(false, m)
                 return@withContext m
             }

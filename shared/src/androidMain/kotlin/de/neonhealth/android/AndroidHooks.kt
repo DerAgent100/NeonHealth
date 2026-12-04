@@ -1,0 +1,122 @@
+package de.neonhealth.android
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.work.*
+import de.neonhealth.AppContainer
+import de.neonhealth.data.now
+import de.neonhealth.platform.BandDevice
+import de.neonhealth.platform.LiveHr
+import de.neonhealth.platform.PlatformHooks
+import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.TimeUnit
+
+/** Android-spezifische Funktionen (Health Connect, Bluetooth, Hintergrund, Benachrichtigungen). */
+class AndroidHooks(private val ctx: Context) : PlatformHooks {
+    override val isDesktop = false
+    override val canReadHealth = true
+    override val canUseBand = true
+
+    lateinit var app: AppContainer
+    val health by lazy { HealthImporter(ctx, app.store) }
+    val ble by lazy { BleHeartRate(ctx, { bpm -> app.onLiveHr(LiveHr(bpm, now(), "Band")) }, app.bandStatus) }
+
+    /** Wird von der Activity gesetzt, um Berechtigungsdialoge zu öffnen. */
+    var healthPermissionLauncher: ((Set<String>) -> Unit)? = null
+    var runtimePermissionLauncher: ((Array<String>) -> Unit)? = null
+
+    override val scanResults: StateFlow<List<BandDevice>> get() = ble.scanResults
+
+    override fun requestHealthPermissions() {
+        healthPermissionLauncher?.invoke(health.permissions)
+    }
+
+    override suspend fun hasHealthPermissions(): Boolean = runCatching { health.hasPermissions() }.getOrDefault(false)
+
+    override suspend fun importHealth(days: Int): String = runCatching { health.import(days) }.getOrElse { "Fehler beim Lesen: ${it.message}" }
+
+    private val runtimePermissions = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
+
+    fun missingRuntimePermissions(): List<String> =
+        runtimePermissions.filter { ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED }
+
+    override fun requestBluetoothPermissions() {
+        val missing = missingRuntimePermissions()
+        if (missing.isNotEmpty()) runtimePermissionLauncher?.invoke(missing.toTypedArray())
+    }
+
+    private fun hasBt(): Boolean = missingRuntimePermissions().none { it != Manifest.permission.POST_NOTIFICATIONS }
+
+    override fun startBandScan() {
+        if (!hasBt()) { requestBluetoothPermissions(); return }
+        ble.startScan()
+    }
+
+    override fun stopBandScan() = ble.stopScan()
+
+    override fun connectBand(device: BandDevice) {
+        if (!hasBt()) { requestBluetoothPermissions(); return }
+        app.store.updateSettings { it.copy(bandAddress = device.address, bandName = device.name.ifBlank { it.bandName }, bandActive = true) }
+        refreshLiveService()
+    }
+
+    override fun disconnectBand() {
+        app.store.updateSettings { it.copy(bandActive = false) }
+        ble.disconnect()
+        refreshLiveService()
+    }
+
+    /** Hintergrunddienst starten, solange das Band verbunden sein soll. */
+    override fun refreshLiveService() {
+        val s = app.store.settings.value
+        val intent = Intent(ctx, LiveService::class.java)
+        if (s.bandActive && s.bandAddress.isNotBlank() && hasBt()) {
+            ContextCompat.startForegroundService(ctx, intent)
+        } else {
+            ctx.stopService(intent)
+        }
+    }
+
+    override fun scheduleBackgroundWork() {
+        val wm = WorkManager.getInstance(ctx)
+        val s = app.store.settings.value
+        if (!s.runInBackground) { wm.cancelUniqueWork(SyncWorker.NAME); return }
+        val req = PeriodicWorkRequestBuilder<SyncWorker>(s.syncIntervalMin.coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        wm.enqueueUniquePeriodicWork(SyncWorker.NAME, ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
+
+    override fun notify(title: String, text: String) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val n = NotificationCompat.Builder(ctx, CHANNEL_REMINDER)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title).setContentText(text).setAutoCancel(true)
+            .setContentIntent(launchIntent(ctx))
+            .build()
+        nm.notify((now() % 100_000).toInt(), n)
+    }
+
+    companion object {
+        const val CHANNEL_LIVE = "live"
+        const val CHANNEL_REMINDER = "erinnerungen"
+
+        fun createChannels(ctx: Context) {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_LIVE, "Live-Puls & VRChat", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_REMINDER, "Erinnerungen", NotificationManager.IMPORTANCE_DEFAULT))
+        }
+
+        fun launchIntent(ctx: Context): android.app.PendingIntent {
+            val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            return android.app.PendingIntent.getActivity(ctx, 0, i, android.app.PendingIntent.FLAG_IMMUTABLE)
+        }
+    }
+}

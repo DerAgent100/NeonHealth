@@ -140,6 +140,8 @@ data class Settings(
     val lastSyncError: String = "",
     // Datenquellen
     val bandAddress: String = "",
+    /** Soll das Band verbunden bleiben (Hintergrunddienst)? */
+    val bandActive: Boolean = false,
     val bandName: String = "",
     val lastHealthImport: Long = 0,
     // VRChat
