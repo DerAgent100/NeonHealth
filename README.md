@@ -37,7 +37,7 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### Handy (Android 14 oder neuer)
 
-1. `distNeonHealth-1.0.0.apk` aufs Handy kopieren und öffnen. Die Installation aus unbekannten Quellen einmalig erlauben.
+1. `dist/NeonHealth-1.0.0.apk` aufs Handy kopieren und öffnen. Die Installation aus unbekannten Quellen einmalig erlauben.
 2. App **Health Sync** aus dem Play Store installieren. Sie ist kostenpflichtig, ca. 3–5 € nach einer Testphase.
    - Als Quelle **Huawei Health** wählen, als Ziel **Health Connect**.
    - Schritte, Schlaf, Herzfrequenz, Ruhepuls, SpO₂, Training und Gewicht freigeben.
@@ -49,7 +49,7 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### PC (Windows)
 
-1. `distNeonHealth-1.0.0.msi` ausführen. Installiert wird nur für deinen Benutzer, Admin-Rechte sind nicht nötig.
+1. `dist/NeonHealth-1.0.0.msi` ausführen. Installiert wird nur für deinen Benutzer, Admin-Rechte sind nicht nötig.
 2. Beim ersten Start fragt Windows nach einer **Firewall-Freigabe**: für **private Netzwerke** erlauben. Ohne Freigabe findet das Handy die PC-App nicht.
 3. Optional: **Einstellungen → Mit Windows starten**, oder per Rechtsklick auf das Herz im Infobereich.
 
