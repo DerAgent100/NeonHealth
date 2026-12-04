@@ -117,6 +117,7 @@ public class HuaweiSupportProvider {
 
     /** Startet Anmeldung und Einrichtung, sobald die Bluetooth-Verbindung steht. */
     public void startAuthentication() {
+        synchronized (this) { dynamicStarted = false; setupFinished = false; }
         listener.onConnectionState(STATE_AUTHENTICATING, firstConnection ? "Erstkopplung" : "Wiederverbindung");
         try {
             final nodomain.freeyourgadget.gadgetbridge.service.btle.TransactionBuilder builder = createLeTransactionBuilder("Verbinden");
@@ -258,8 +259,89 @@ public class HuaweiSupportProvider {
         }
     }
 
-    /** Wird von den Fähigkeits-Anfragen aufgerufen, sobald bekannt ist, was das Band kann. */
-    public void initializeDynamicServices() {
+    private boolean dynamicStarted = false;
+
+    /**
+     * Wird von den Fähigkeits-Anfragen aufgerufen, sobald bekannt ist, was das Band kann.
+     * Schickt die vollständige Einrichtung (Konto, Zustimmungen, „Einrichtung abgeschlossen“,
+     * Nutzerdaten, Ziele, Benachrichtigungen, Sprache, Zeitzone, Schlaf …). Erst danach betrachtet
+     * das Band die Kopplung als erfolgreich. Jede Anfrage prüft selbst, ob das Band sie unterstützt.
+     */
+    public synchronized void initializeDynamicServices() {
+        if (dynamicStarted) return;
+        dynamicStarted = true;
+        listener.onConnectionState(STATE_INITIALIZING, "Band wird eingerichtet …");
+        try {
+            final List<Request> q = new ArrayList<>();
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendExtendedAccountRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetSettingRelatedRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.AcceptAgreementsRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendReverseCapabilitiesRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendSetUpDeviceStatusRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetActivityTypeRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetWearStatusRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetConnectStatusRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetDndLiftWristTypeRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendDndDeleteRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendDndAddRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendMenstrualCapabilityRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendNotifyHeartRateCapabilityRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendNotifyRestHeartRateCapabilityRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendFitnessUserInfoRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendRunPaceConfigRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendDeviceReportThreshold(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendHeartRateZonesConfig(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetMediumToStrengthThresholdRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendFitnessGoalRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetNotificationCapabilitiesRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetNotificationConstraintsRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendGetDefaultSwitch(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetActivateOnLiftRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetWearLocationRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetNavigateOnRotateRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetNotificationRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetWearMessagePushRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetTimeZoneIdRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetLanguageSettingRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetDateFormatRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetActivityReminderRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SetTruSleepRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendSleepBreathRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendCountryCodeRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetWorkoutCapability(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendSetECGOpenRequest(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetEventAlarmList(this));
+            q.add(new nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.GetSmartAlarmList(this));
+
+            // Fehler einzelner Schritte nicht abbrechen lassen, sondern weitermachen
+            final RequestCallback continueOnError = new RequestCallback() {
+                @Override public void handleException(Request request, Request.ResponseParseException e) { request.handleNext(); }
+            };
+            final int initTimeout = 2000;
+            for (int i = 0; i < q.size(); i++) {
+                Request r = q.get(i);
+                r.setupTimeoutUntilNext(r instanceof nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.SendSetUpDeviceStatusRequest ? 50 : initTimeout);
+                if (i < q.size() - 1) {
+                    r.setFinalizeReq(continueOnError);
+                    r.nextRequest(q.get(i + 1));
+                }
+            }
+            q.get(q.size() - 1).setFinalizeReq(new RequestCallback() {
+                @Override public void call() { finishSetup(); }
+                @Override public void handleException(Request request, Request.ResponseParseException e) { finishSetup(); }
+                @Override public void timeout(Request request) { finishSetup(); }
+            });
+            q.get(0).doPerform();
+        } catch (IOException e) {
+            fail("Einrichtung des Bands fehlgeschlagen", e);
+        }
+    }
+
+    private boolean setupFinished = false;
+
+    private synchronized void finishSetup() {
+        if (setupFinished) return;
+        setupFinished = true;
         listener.onConnectionState(STATE_READY, "verbunden");
         listener.onReady();
     }
