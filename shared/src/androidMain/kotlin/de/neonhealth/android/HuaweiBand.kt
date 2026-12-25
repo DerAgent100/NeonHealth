@@ -45,7 +45,7 @@ data class HuaweiInfo(
     val syncing: Boolean = false,
     /** Unterstützt dieses Band den Echtzeit-Pulsmodus (Dienst 0x07, Befehl 0x1c)? */
     val supportsRealtimeHr: Boolean = false,
-    val realtimeHrEnabled: Boolean = false,
+
 )
 
 /**
@@ -123,7 +123,7 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         gatt = null
         periodicSyncJob?.cancel()
         descriptorQueue.clear()
-        info.value = info.value.copy(realtimeHrEnabled = false, supportsRealtimeHr = false)
+        info.value = info.value.copy(supportsRealtimeHr = false)
         writeChar = null
         servicesInitialized = false
         synchronized(queue) { queue.clear(); busy = false }
@@ -392,7 +392,9 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         val supportsRt = provider?.deviceState?.supportsRealtimeHeartRate() == true
         info.value = info.value.copy(supportsRealtimeHr = supportsRt)
         Log.i(TAG, "Echtzeit-Pulsmodus vom Band unterstützt: $supportsRt")
-        if (supportsRt) enableRealtimeHeartRate(true) // so live wie möglich: automatisch versuchen
+        // Auch ohne Echtzeitdienst braucht das Band den Befehl für automatische Messungen.
+        applySetting(de.neonhealth.platform.BandSetting.HEART_RATE_AUTO)
+        applySetting(de.neonhealth.platform.BandSetting.SPO2_AUTO)
         syncData()
         // Solange das Band verbunden ist, alle 2 Minuten neu abgleichen – das Band misst den Puls
         // nur automatisch im Hintergrund, häufigeres Abholen hält die Anzeige möglichst aktuell.
@@ -403,29 +405,6 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
                 if (isReady) main.post { syncData() } else break
             }
         }
-    }
-
-    /**
-     * Schaltet den Echtzeit-Pulsmodus am Band um (Dienst 0x07/FitnessData, Befehl 0x1c).
-     * Nur sinnvoll, wenn das Band diesen Befehl laut Fähigkeitsliste unterstützt.
-     * Danach werden die GATT-Dienste erneut abgefragt: Manche Firmwares blenden den
-     * Standard-Pulsdienst (0x180D) erst ein, solange dieser Modus aktiv ist.
-     */
-    fun enableRealtimeHeartRate(enabled: Boolean) {
-        val p = provider ?: return
-        if (info.value.supportsRealtimeHr != true && enabled) {
-            Log.w(TAG, "Band meldet keine Unterstützung für Echtzeit-Puls – versuche es trotzdem nicht")
-            return
-        }
-        GBApplication.getDeviceSpecificSharedPrefs(p.device.address).edit()
-            .putBoolean(nodomain.freeyourgadget.gadgetbridge.devices.huawei.HuaweiConstants.PREF_HUAWEI_HEART_RATE_REALTIME_MODE, enabled)
-            .putBoolean(nodomain.freeyourgadget.gadgetbridge.activities.devicesettings.DeviceSettingsPreferenceConst::class.java
-                .getField("PREF_HEARTRATE_AUTOMATIC_ENABLE").get(null) as String, true)
-            .apply()
-        runCatching { SetAutomaticHeartrateRequest(p).doPerform() }.onFailure { Log.w(TAG, "Echtzeit-Puls umschalten fehlgeschlagen", it) }
-        info.value = info.value.copy(realtimeHrEnabled = enabled)
-        val current = gatt ?: return
-        if (enabled) main.postDelayed({ if (current === gatt) current.discoverServices() }, 2_000)
     }
 
     override fun onBattery(percent: Int) { info.value = info.value.copy(battery = percent) }
@@ -533,7 +512,9 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         fun key(name: String) = K.getField(name).get(null) as String
         val req: Request = when (setting) {
             de.neonhealth.platform.BandSetting.HEART_RATE_AUTO -> {
-                prefs.putBoolean(key("PREF_HEARTRATE_AUTOMATIC_ENABLE"), s.bandHrAuto).apply(); SetAutomaticHeartrateRequest(p)
+                prefs.putBoolean(HuaweiConstants.PREF_HUAWEI_HEART_RATE_REALTIME_MODE, info.value.supportsRealtimeHr)
+                    .putBoolean(key("PREF_HEARTRATE_AUTOMATIC_ENABLE"), s.bandHrAuto).apply()
+                SetAutomaticHeartrateRequest(p)
             }
             de.neonhealth.platform.BandSetting.SPO2_AUTO -> {
                 prefs.putBoolean(key("PREF_SPO_AUTOMATIC_ENABLE"), s.bandSpo2Auto).apply(); SetAutomaticSpoRequest(p)
@@ -553,7 +534,11 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
                 SendDndDeleteRequest(p).also { it.nextRequest(SendDndAddRequest(p)) }
             }
         }
-        runCatching { req.doPerform() }.onFailure { Log.w(TAG, "Einstellung $setting fehlgeschlagen", it) }
+        runCatching { req.doPerform() }.onFailure { Log.w(TAG, "Einstellung $setting fehlgeschlagen", it); return }
+        if (req is SetAutomaticHeartrateRequest && info.value.supportsRealtimeHr) {
+            val current = gatt ?: return
+            if (s.bandHrAuto) main.postDelayed({ if (current === gatt) current.discoverServices() }, 2_000)
+        }
     }
 
     private var notificationId = 0
