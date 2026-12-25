@@ -26,6 +26,8 @@ import de.neonhealth.ui.eingabe.QuickEntrySheet
 import de.neonhealth.ui.eingabe.TimelineScreen
 import de.neonhealth.ui.einstellungen.*
 import de.neonhealth.ui.start.StartScreen
+import de.neonhealth.ui.start.freshAt
+import de.neonhealth.ui.start.displayedPulse
 import de.neonhealth.ui.start.rememberTicker
 import de.neonhealth.ui.theme.Neon
 import de.neonhealth.ui.theme.NeonTheme
@@ -133,8 +135,17 @@ private fun DesktopShell(app: AppContainer) {
             }
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
-            val phoneLive = live?.let { tick - it.at < 10_000 } == true
-            StatusLine(if (phoneLive) c.good else c.muted, if (phoneLive) "Handy sendet Puls" else "Kein Live-Puls")
+            val data by app.store.data.collectAsState()
+            val today = java.time.LocalDate.now().toString()
+            val lastPulse = remember(data, today) {
+                displayedPulse(null, data.healthDays.lastOrNull { it.date == today }?.hrSamples.orEmpty())
+            }
+            val phoneLive = live?.freshAt(tick) == true
+            StatusLine(if (phoneLive) c.good else c.muted, when {
+                phoneLive -> "Handy sendet Puls"
+                lastPulse != null -> "Zuletzt ${lastPulse.bpm} bpm"
+                else -> "Kein Live-Puls"
+            })
             StatusLine(if (settings.lastLanSync > 0) c.good else c.muted, if (settings.lastLanSync > 0) "WLAN-Abgleich ${ago(settings.lastLanSync, tick)}" else "Noch kein WLAN-Abgleich")
             StatusLine(if (settings.lastSyncError.isBlank() && settings.lastGitSync > 0) c.good else if (settings.lastSyncError.isNotBlank()) c.bad else c.muted,
                 if (settings.lastGitSync > 0) "GitHub ${ago(settings.lastGitSync, tick)}" else "GitHub nicht eingerichtet")

@@ -10,6 +10,7 @@ import de.neonhealth.osc.Osc
 import de.neonhealth.sync.Crypto
 import de.neonhealth.sync.WrongPasswordException
 import de.neonhealth.ui.eingabe.parseQuickText
+import de.neonhealth.ui.start.freshAt
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.time.LocalDate
@@ -21,6 +22,9 @@ class PulseTileTest {
         val samples = listOf(HrPoint(2000, 73), HrPoint(1000, 99))
         assertEquals(samples.first(), de.neonhealth.ui.start.displayedPulse(null, samples))
         val live = de.neonhealth.platform.LiveHr(82, 3000, "BLE")
+        assertTrue(live.freshAt(12_999))
+        assertFalse(live.freshAt(13_000))
+        assertFalse(live.copy(source = "Band (automatische Messung)").freshAt(3001))
         assertEquals(HrPoint(3000, 82), de.neonhealth.ui.start.displayedPulse(live, samples))
         assertNull(de.neonhealth.ui.start.displayedPulse(null, emptyList()))
     }

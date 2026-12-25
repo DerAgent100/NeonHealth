@@ -28,7 +28,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "NeonHealth"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.1"
             description = "NeonHealth – Gesundheitsdaten, Auswertungen und VRChat OSC"
             modules("java.net.http", "jdk.httpserver")
             windows {

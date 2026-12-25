@@ -2,7 +2,7 @@
 
 Eigene Gesundheits-App für **Android** und **Windows** im Neon-Stil. Sie liest die Daten des Huawei Band (über Health Connect), zeigt tiefere Auswertungen, hat ein Tagebuch mit Zusatzfunktionen, gleicht Handy und PC ab und sendet den Live-Puls an **VRChat** (OSC, Pulsoid-kompatibel).
 
-Nur für den privaten Gebrauch. Installation per APK (Handy) und MSI (PC), kein Play Store.
+Nur für den privaten Gebrauch. Installation per APK (Handy) und EXE oder MSI (PC), kein Play Store.
 
 ---
 
@@ -49,7 +49,7 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### PC (Windows)
 
-1. `dist/NeonHealth-1.0.0.msi` ausführen. Installiert wird nur für deinen Benutzer, Admin-Rechte sind nicht nötig.
+1. `dist/NeonHealth-1.0.1.exe` oder `dist/NeonHealth-1.0.1.msi` ausführen. Für den Start ohne Installation den gesamten Ordner `dist/NeonHealth-1.0.1-portabel` behalten und darin `NeonHealth.exe` öffnen.
 2. Beim ersten Start fragt Windows nach einer **Firewall-Freigabe**: für **private Netzwerke** erlauben. Ohne Freigabe findet das Handy die PC-App nicht.
 3. Optional: **Einstellungen → Mit Windows starten**, oder per Rechtsklick auf das Herz im Infobereich.
 
@@ -114,9 +114,9 @@ Voraussetzungen: JDK 17 oder neuer (getestet mit 21) und das Android SDK (Plattf
 # PC-App starten (Entwicklung)
 .\gradlew.bat :desktopApp:run
 
-# PC-Installer (MSI) bauen
-.\gradlew.bat :desktopApp:packageMsi
-# -> desktopApp\build\compose\binaries\main\msi\NeonHealth-1.0.0.msi
+# Windows-Installer und startfähigen Ordner bauen
+.\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi :desktopApp:createDistributable
+# Ausgabe unter desktopApp\build\compose\binaries\main\ in exe, msi und app
 
 # Tests (Verschlüsselung, Abgleich, OSC, Auswertungen, WLAN-Durchlauf)
 .\gradlew.bat :shared:desktopTest

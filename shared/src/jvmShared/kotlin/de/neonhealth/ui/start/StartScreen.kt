@@ -69,7 +69,9 @@ fun TileGrid(columns: Int, tiles: List<Pair<Int, @Composable (Modifier) -> Unit>
     }
 }
 
-internal fun displayedPulse(fresh: LiveHr?, samples: List<HrPoint>): HrPoint? =
+fun LiveHr.freshAt(tick: Long) = tick - at in 0L until 10_000 && source != "Band (automatische Messung)"
+
+fun displayedPulse(fresh: LiveHr?, samples: List<HrPoint>): HrPoint? =
     fresh?.let { HrPoint(it.at, it.bpm) } ?: samples.maxByOrNull { it.t }
 
 @Composable
@@ -87,7 +89,7 @@ fun StartScreen(app: AppContainer, columns: Int) {
     val a = remember(data) { Analytics(data) }
     val today = LocalDate.now()
     val d = a.day(today)
-    val fresh = live?.takeIf { tick - it.at in 0L until 10_000 && it.source != "Band (automatische Messung)" }
+    val fresh = live?.takeIf { it.freshAt(tick) }
     val pulse = remember(fresh, d) { displayedPulse(fresh, d?.hrSamples.orEmpty()) }
     val storedTime = remember(pulse, fresh) {
         if (fresh == null && pulse != null) Instant.ofEpochMilli(pulse.t).atZone(ZoneId.systemDefault())

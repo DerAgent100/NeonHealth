@@ -13,6 +13,12 @@ import androidx.compose.ui.window.*
 import de.neonhealth.App
 import de.neonhealth.AppContainer
 import de.neonhealth.data.now
+import de.neonhealth.ui.start.displayedPulse
+import de.neonhealth.ui.start.freshAt
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -63,9 +69,18 @@ fun main(args: Array<String>) {
             hooks.notifier = { title, text -> trayState.sendNotification(Notification(title, text, Notification.Type.Info)) }
         }
 
-        val fresh = live?.takeIf { tick - it.at < 10_000 }
+        val data by app.store.data.collectAsState()
+        val today = LocalDate.now().toString()
+        val samples = remember(data, today) { data.healthDays.lastOrNull { it.date == today }?.hrSamples.orEmpty() }
+        val fresh = live?.takeIf { it.freshAt(tick) }
+        val pulse = remember(fresh, samples) { displayedPulse(fresh, samples) }
+        val clock = remember { DateTimeFormatter.ofPattern("HH:mm") }
         val headline = buildString {
-            append(fresh?.let { "♥ ${it.bpm} bpm" } ?: "♥ –")
+            append(pulse?.let { "♥ ${it.bpm} bpm" } ?: "♥ –")
+            if (pulse != null && fresh == null) {
+                append(" · zuletzt ")
+                append(clock.format(Instant.ofEpochMilli(pulse.t).atZone(ZoneId.systemDefault())))
+            }
             if (settings.vrEnabled) append(if (tick - vr.lastAt < 5_000) " · OSC aktiv" else " · OSC wartet")
         }
 
