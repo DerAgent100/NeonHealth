@@ -68,6 +68,8 @@ interface PlatformHooks {
     val watchfaces: StateFlow<List<WatchfaceEntry>> get() = MutableStateFlow(emptyList())
     val watchfaceUpload: StateFlow<WatchfaceUpload> get() = MutableStateFlow(WatchfaceUpload())
     fun refreshWatchfaces() {}
+    fun activateCoreHacker() {}
+    fun openHuaweiHealth(): Boolean = false
     fun activateWatchface(id: String) {}
     fun deleteWatchface(id: String) {}
     /** Öffnet die Dateiauswahl; die gewählte Datei wird automatisch hochgeladen. */

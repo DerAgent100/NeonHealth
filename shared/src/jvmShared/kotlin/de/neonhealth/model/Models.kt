@@ -111,6 +111,10 @@ data class SyncData(
     val workouts: List<Workout> = emptyList(),
     val goals: List<Goal> = emptyList(),
     val reminders: List<Reminder> = emptyList(),
+    // Nur im verschlüsselten WLAN-Transport. Vor dem Zusammenführen entfernen.
+    val faceChallenge: String? = null,
+    val faceStatus: String? = null,
+    val faceReply: String? = null,
 )
 
 @Serializable

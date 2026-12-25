@@ -74,6 +74,26 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     override val watchfaceUpload: StateFlow<de.neonhealth.platform.WatchfaceUpload> get() = watchfaceUploadFlow
 
     override fun refreshWatchfaces() { huawei.refreshWatchfaces() }
+    override fun activateCoreHacker() = huawei.activateCoreHacker()
+
+    private var handingOff = false
+    override fun openHuaweiHealth(): Boolean {
+        val intent = ctx.packageManager.getLaunchIntentForPackage("com.huawei.health") ?: return false
+        if (huawei.uploadState.value.running) return false
+        handingOff = isHuaweiBand() && app.store.settings.value.bandActive
+        if (handingOff) {
+            huawei.disconnect()
+            ctx.stopService(Intent(ctx, LiveService::class.java))
+        }
+        return runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { resumeAfterHuaweiHealth() }.isSuccess
+    }
+
+    fun resumeAfterHuaweiHealth() {
+        if (!handingOff) return
+        handingOff = false
+        refreshLiveService()
+    }
     override fun activateWatchface(id: String) { runCatching { huawei.activateWatchface(java.util.UUID.fromString(id)) } }
     override fun deleteWatchface(id: String) { runCatching { huawei.deleteWatchface(java.util.UUID.fromString(id)) } }
 
@@ -202,6 +222,7 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
 
     /** Hintergrunddienst starten, solange das Band verbunden sein soll. */
     override fun refreshLiveService() {
+        if (handingOff) return
         val s = app.store.settings.value
         val intent = Intent(ctx, LiveService::class.java)
         if (s.bandActive && s.bandAddress.isNotBlank() && hasBt()) {

@@ -72,6 +72,11 @@ class MainActivity : ComponentActivity() {
         setContent { App(app) }
     }
 
+    override fun onResume() {
+        super.onResume()
+        hooks.resumeAfterHuaweiHealth()
+    }
+
     override fun onDestroy() {
         hooks.healthPermissionLauncher = null
         hooks.runtimePermissionLauncher = null

@@ -144,6 +144,8 @@ fun StartScreen(app: AppContainer, columns: Int) {
             }
         }
 
+        tiles += 2 to { m -> CoreHackerCard(app, m, tick) }
+
         // Schritte
         tiles += 1 to { m ->
             val goal = a.goal(GoalMetric.STEPS) ?: 10_000.0

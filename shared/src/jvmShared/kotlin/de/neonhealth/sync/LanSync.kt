@@ -33,8 +33,8 @@ object LanClient {
     }
 
     /** Schickt die eigenen (verschlüsselten) Daten und bekommt die zusammengeführten Daten des PCs zurück. */
-    fun exchange(host: String, blob: ByteArray): ByteArray {
-        val c = URL("http://$host:${NeonPorts.SYNC_HTTP}/sync").openConnection() as HttpURLConnection
+    fun exchange(host: String, blob: ByteArray, port: Int = NeonPorts.SYNC_HTTP): ByteArray {
+        val c = URL("http://$host:$port/sync").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         c.connectTimeout = 4_000
         c.readTimeout = 20_000

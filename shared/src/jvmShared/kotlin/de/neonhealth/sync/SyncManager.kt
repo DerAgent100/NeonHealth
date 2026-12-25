@@ -12,7 +12,8 @@ import kotlinx.coroutines.sync.withLock
 data class SyncState(val running: Boolean = false, val message: String = "")
 
 /** Steuert den Abgleich: zuerst direkt im WLAN mit der PC-App, dann über GitHub. */
-class SyncManager(private val store: Store, private val isDesktop: Boolean) {
+class SyncManager(private val store: Store, private val isDesktop: Boolean,
+    private val face: de.neonhealth.platform.CoreHacker, private val activateFace: () -> Unit) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
@@ -39,8 +40,11 @@ class SyncManager(private val store: Store, private val isDesktop: Boolean) {
                         if (host.isNotBlank()) store.updateSettings { it.copy(pcHost = host) }
                     }
                     if (host.isNotBlank()) {
-                        val answer = LanClient.exchange(host, Crypto.pack(store.data.value, s.syncPassword))
-                        store.merge(Crypto.unpack(answer, s.syncPassword))
+                        val challenge = face.challenge()
+                        val outgoing = store.data.value.copy(faceChallenge = challenge, faceStatus = face.state.value.name)
+                        val answer = Crypto.unpack(LanClient.exchange(host, Crypto.pack(outgoing, s.syncPassword)), s.syncPassword)
+                        store.merge(answer.copy(faceChallenge = null, faceStatus = null, faceReply = null))
+                        if (answer.faceReply == challenge) activateFace()
                         store.updateSettings { it.copy(lastLanSync = now()) }
                         msgs += "PC-App ✓"
                     } else msgs += "PC-App nicht gefunden"

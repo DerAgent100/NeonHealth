@@ -12,6 +12,7 @@ import de.neonhealth.data.zone
 import de.neonhealth.huawei.Transport
 import de.neonhealth.model.HealthDay
 import de.neonhealth.model.HrPoint
+import de.neonhealth.platform.CoreHacker
 import de.neonhealth.model.SleepStage
 import de.neonhealth.platform.BandStatus
 import de.neonhealth.platform.LiveHr
@@ -27,6 +28,7 @@ import nodomain.freeyourgadget.gadgetbridge.deviceevents.GBDeviceEventBatteryInf
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
 import nodomain.freeyourgadget.gadgetbridge.model.Alarm
 import nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiSupportProvider
+import nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiWatchfaceManager
 import nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.requests.*
 import java.time.Instant
 import java.time.LocalDate
@@ -120,6 +122,9 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     }
 
     private fun resetConnection() {
+        app.coreHacker.state.value = CoreHacker.State.UNKNOWN
+        watchfaces.value = emptyList()
+        info.value = info.value.copy(state = "OFF", syncing = false, detail = "Getrennt")
         gatt = null
         periodicSyncJob?.cancel()
         descriptorQueue.clear()
@@ -309,6 +314,10 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     }
 
     private fun finishSync(ok: Boolean) {
+        if (ok && app.coreHacker.state.value == CoreHacker.State.UNKNOWN) {
+            val current = gatt
+            main.post { if (current != null && current === gatt) refreshWatchfaces() }
+        }
         flushToStore()
         if (ok) app.store.updateSettings { it.copy(bandLastSync = now()) }
         info.value = info.value.copy(syncing = false, lastSync = if (ok) now() else info.value.lastSync,
@@ -451,7 +460,20 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     data class WatchfaceUploadState(val running: Boolean = false, val progress: Int = 0, val message: String = "")
 
     override fun onWatchfaces(apps: List<nodomain.freeyourgadget.gadgetbridge.impl.GBDeviceApp>) {
-        watchfaces.value = apps.map { WatchfaceEntry(it.uuid, it.name) }
+        val p = provider ?: return
+        if (!isReady || gatt == null) return
+        val installed = p.huaweiWatchfaceManager.installedWatchfaceInfoList ?: return
+        val core = installed.firstOrNull { it.fileName == CoreHacker.ID }
+        app.coreHacker.state.value = when {
+            core == null -> CoreHacker.State.MISSING
+            core.isCurrent -> CoreHacker.State.ACTIVE
+            else -> CoreHacker.State.INSTALLED
+        }
+        Log.i(TAG, "Core Hacker: ${app.coreHacker.state.value}")
+        watchfaces.value = apps.map {
+            val id = HuaweiWatchfaceManager.toWatchfaceId(it.uuid)
+            WatchfaceEntry(it.uuid, if (id == CoreHacker.ID) "Core Hacker" else it.name ?: id)
+        }
     }
 
     override fun onUploadProgress(percent: Int) {
@@ -467,7 +489,22 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     fun refreshWatchfaces() {
         val p = provider ?: return
         if (!isReady) return
-        runCatching { GetWatchfacesList(p).doPerform() }.onFailure { Log.w(TAG, "Zifferblatt-Liste fehlgeschlagen", it) }
+        p.huaweiWatchfaceManager.requestWatchfaceList()
+    }
+
+    fun activateCoreHacker() {
+        main.post {
+            val p = provider ?: return@post
+            if (!isReady || gatt == null || uploadState.value.running) return@post
+            val installed = p.huaweiWatchfaceManager.installedWatchfaceInfoList.orEmpty()
+            val face = installed.firstOrNull { it.fileName == CoreHacker.ID } ?: return@post
+            if (face.isCurrent || app.coreHacker.state.value == CoreHacker.State.SWITCHING) return@post
+            app.coreHacker.state.value = CoreHacker.State.SWITCHING
+            activateWatchface(HuaweiWatchfaceManager.toWatchfaceUUID(face.fileName))
+            main.postDelayed({
+                if (provider === p) app.coreHacker.state.compareAndSet(CoreHacker.State.SWITCHING, CoreHacker.State.FAILED)
+            }, 15_000)
+        }
     }
 
     fun activateWatchface(uuid: java.util.UUID) { provider?.getHuaweiWatchfaceManager()?.setWatchface(uuid) }

@@ -56,7 +56,8 @@ class AppContainer(dataDir: File, val hooks: PlatformHooks) {
     val live = MutableStateFlow<LiveHr?>(null)
     val liveHistory = MutableStateFlow<List<LiveHr>>(emptyList())
     val bandStatus = MutableStateFlow(BandStatus.OFF)
-    val sync = SyncManager(store, hooks.isDesktop)
+    val coreHacker = de.neonhealth.platform.CoreHacker()
+    val sync = SyncManager(store, hooks.isDesktop, coreHacker, hooks::activateCoreHacker)
     val vr = VrChatController(scope, store, live, hooks.isDesktop)
     val nav = Navigator()
     val isDesktop get() = hooks.isDesktop

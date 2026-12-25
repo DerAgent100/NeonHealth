@@ -156,6 +156,9 @@ public class HuaweiWatchfaceManager {
 
     public void setInstalledWatchfaceInfoList(List<Watchface.InstalledWatchfaceInfo> list) {
         this.installedWatchfaceInfoList = list;
+        // IDs und Aktivstatus stehen schon vor der optionalen Namensabfrage fest.
+        watchfacesNames = new HashMap<>();
+        handleWatchfaceList();
     }
 
     public List<Watchface.InstalledWatchfaceInfo> getInstalledWatchfaceInfoList() {
@@ -201,7 +204,7 @@ public class HuaweiWatchfaceManager {
             final UUID uuid = toWatchfaceUUID(watchfaceInfo.fileName);
             GBDeviceApp gbDeviceApp = new GBDeviceApp(
                     uuid,
-                    watchfacesNames.get(watchfaceInfo.fileName),
+                    watchfacesNames.getOrDefault(watchfaceInfo.fileName, watchfaceInfo.fileName),
                     "",
                     "",
                     GBDeviceApp.Type.WATCHFACE

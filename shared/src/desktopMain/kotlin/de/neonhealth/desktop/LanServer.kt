@@ -27,9 +27,12 @@ class LanServer(private val app: AppContainer) {
     private var http: HttpServer? = null
     @Volatile var lastError: String = ""
 
-    fun start() {
+    val port: Int get() = checkNotNull(http) { lastError }.address.port
+
+    fun start(localOnly: Boolean = false) {
         runCatching {
-            val server = HttpServer.create(InetSocketAddress(NeonPorts.SYNC_HTTP), 0)
+            val address = if (localOnly) InetSocketAddress("127.0.0.1", 0) else InetSocketAddress(NeonPorts.SYNC_HTTP)
+            val server = HttpServer.create(address, 0)
             server.createContext("/sync") { ex ->
                 try {
                     if (ex.requestMethod != "POST") { ex.sendResponseHeaders(405, -1); return@createContext }
@@ -39,9 +42,10 @@ class LanServer(private val app: AppContainer) {
                     val incoming = try { Crypto.unpack(body, pw) } catch (e: WrongPasswordException) {
                         ex.sendResponseHeaders(403, -1); return@createContext
                     }
-                    app.store.merge(incoming)
+                    app.store.merge(incoming.copy(faceChallenge = null, faceStatus = null, faceReply = null))
                     app.store.updateSettings { it.copy(lastLanSync = now()) }
-                    val answer = Crypto.pack(app.store.data.value, pw)
+                    val reply = app.coreHacker.reply(incoming.faceChallenge, incoming.faceStatus, now())
+                    val answer = Crypto.pack(app.store.data.value.copy(faceReply = reply), pw)
                     ex.responseHeaders.add("Content-Type", "application/octet-stream")
                     ex.sendResponseHeaders(200, answer.size.toLong())
                     ex.responseBody.use { it.write(answer) }
@@ -57,6 +61,7 @@ class LanServer(private val app: AppContainer) {
             http = server
         }.onFailure { lastError = "Port ${NeonPorts.SYNC_HTTP} belegt: ${it.message}" }
 
+        if (localOnly) return
         daemon("NeonHealth-Suche") {
             DatagramSocket(NeonPorts.DISCOVERY).use { s ->
                 val buf = ByteArray(256)
@@ -91,5 +96,9 @@ class LanServer(private val app: AppContainer) {
         Thread({ runCatching(block).onFailure { lastError = "$name: ${it.message}" } }, name).apply { isDaemon = true; start() }
     }
 
-    fun stop() { http?.stop(0) }
+    fun stop() {
+        http?.stop(0)
+        (http?.executor as? java.util.concurrent.ExecutorService)?.shutdown()
+        http = null
+    }
 }
