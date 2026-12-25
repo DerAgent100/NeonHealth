@@ -69,7 +69,7 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
 
     private val main = Handler(Looper.getMainLooper())
     private val manager = ctx.getSystemService(BluetoothManager::class.java)
-    private var gatt: BluetoothGatt? = null
+    @Volatile private var gatt: BluetoothGatt? = null
     private var provider: HuaweiSupportProvider? = null
     private var writeChar: BluetoothGattCharacteristic? = null
     private var wantedAddress: String? = null
@@ -113,13 +113,20 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
 
     fun disconnect(keepWanted: Boolean = false) {
         if (!keepWanted) wantedAddress = null
-        periodicSyncJob?.cancel()
-        gatt?.let { runCatching { it.disconnect(); it.close() } }
+        val previous = gatt
+        resetConnection()
+        previous?.let { runCatching { it.disconnect() }; it.close() }
+        app.bandStatus.value = BandStatus.OFF
+    }
+
+    private fun resetConnection() {
         gatt = null
+        periodicSyncJob?.cancel()
+        descriptorQueue.clear()
+        info.value = info.value.copy(realtimeHrEnabled = false, supportsRealtimeHr = false)
         writeChar = null
         servicesInitialized = false
         synchronized(queue) { queue.clear(); busy = false }
-        app.bandStatus.value = BandStatus.OFF
     }
 
     /** Kopplungsdaten vergessen (vor erneutem Koppeln nach Werksreset des Bands). */
@@ -127,6 +134,7 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
 
     private val gattCb = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (g !== gatt) return
             Log.i(TAG, "GATT Verbindungsstatus: status=$status neu=$newState")
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
@@ -134,9 +142,8 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
                     g.requestMtu(512)
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
+                    resetConnection()
                     g.close()
-                    if (gatt == g) gatt = null
-                    synchronized(queue) { queue.clear(); busy = false }
                     val addr = wantedAddress
                     if (addr != null) {
                         app.bandStatus.value = BandStatus.RECONNECTING
@@ -148,12 +155,14 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            if (g !== gatt) return
             Log.i(TAG, "MTU = $mtu (status $status)")
             provider?.paramsProvider?.setMtu(mtu - 3)
             g.discoverServices()
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (g !== gatt) return
             Log.i(TAG, "Dienste: " + g.services.joinToString { it.uuid.toString().substring(4, 8) })
             val svc = g.getService(HuaweiConstants.UUID_SERVICE_HUAWEI_SERVICE)
             if (svc == null) {
@@ -188,11 +197,13 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            if (g !== gatt) return
             Log.i(TAG, "Benachrichtigung aktiviert für ${descriptor.characteristic.uuid} (status $status)")
             writeNextDescriptor(g)
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
+            if (g !== gatt) return
             if (ch.uuid != BleHeartRate.HR_MEASUREMENT) Log.d(TAG, "RX " + value.joinToString("") { "%02x".format(it) })
             when (ch.uuid) {
                 HuaweiConstants.UUID_CHARACTERISTIC_HUAWEI_READ -> {
@@ -206,6 +217,7 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (g !== gatt) return
             synchronized(queue) { busy = false }
             pump()
         }
@@ -412,7 +424,8 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
             .apply()
         runCatching { SetAutomaticHeartrateRequest(p).doPerform() }.onFailure { Log.w(TAG, "Echtzeit-Puls umschalten fehlgeschlagen", it) }
         info.value = info.value.copy(realtimeHrEnabled = enabled)
-        if (enabled) main.postDelayed({ gatt?.discoverServices() }, 2_000)
+        val current = gatt ?: return
+        if (enabled) main.postDelayed({ if (current === gatt) current.discoverServices() }, 2_000)
     }
 
     override fun onBattery(percent: Int) { info.value = info.value.copy(battery = percent) }
