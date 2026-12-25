@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         hooks.runtimePermissionLauncher = { runtimePermissions.launch(it) }
         hooks.qrLauncher = {
             qrScanner.launch(com.journeyapps.barcodescanner.ScanOptions().apply {
+                setCaptureActivity(BandScannerActivity::class.java)
                 setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
                 setPrompt("QR-Code am Band scannen")
                 setBeepEnabled(false)
