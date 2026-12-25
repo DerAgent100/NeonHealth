@@ -28,6 +28,14 @@ fun main() {
         app.store.updateData { DemoData.build() }
         app.store.updateSettings { it.copy(vrEnabled = true, bandName = "Band 9", pcHost = "192.168.178.24", syncPassword = "demo-passwort", githubOwner = "demo") }
         val nowT = System.currentTimeMillis()
+        if (desktop) {
+            ImageComposeScene(392, 748, Density(2f)) {
+                de.neonhealth.ui.start.CoreHackerDial(app, nowT, androidx.compose.ui.Modifier, demo = true)
+            }.use { scene ->
+                val png = scene.render(0).encodeToData(EncodedImageFormat.PNG)!!.bytes
+                File(out, "core-hacker.png").writeBytes(png)
+            }
+        }
         listOf(72, 75, 74, 80, 86, 90, 88, 92, 96).forEachIndexed { i, b -> app.onLiveHr(LiveHr(b, nowT - (9 - i) * 1000L, "Band")) }
 
         val screens = listOf(

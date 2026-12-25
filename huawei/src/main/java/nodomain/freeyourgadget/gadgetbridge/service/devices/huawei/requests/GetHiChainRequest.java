@@ -220,8 +220,7 @@ public class GetHiChainRequest extends Request {
                         .array();
                     byte[] tokenCheck = CryptoUtils.calcHmacSha256(psk, message);
                     if (!Arrays.equals(peerToken, tokenCheck)) {
-                        LOG.debug("tokenCheck: " + GB.hexdump(tokenCheck) + " is different than " + GB.hexdump(peerToken));
-                        throw new RequestCreationException("tokenCheck: " + GB.hexdump(tokenCheck) + " is different than " + GB.hexdump(peerToken));
+                        throw new RequestCreationException("Die gespeicherte Band-Kopplung stimmt nicht mehr überein.");
                     } else {
                         LOG.debug("Token check passes");
                     }

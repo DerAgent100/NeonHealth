@@ -1,14 +1,14 @@
 package de.neonhealth.ui.start
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,6 +25,9 @@ internal fun CoreHackerCard(app: AppContainer, modifier: Modifier, tick: Long) {
     val deadline by face.pendingUntil.collectAsState()
     val report by face.reportedAt.collectAsState()
     val band by app.bandStatus.collectAsState()
+    val infoFlow = remember(app) { app.hooks.bandInfo }
+    val info by infoFlow.collectAsState()
+    var expanded by remember { mutableStateOf(false) }
     val settings by app.store.settings.collectAsState()
     val pc = app.isDesktop
     val waiting = deadline > tick
@@ -37,26 +40,30 @@ internal fun CoreHackerCard(app: AppContainer, modifier: Modifier, tick: Long) {
         pc && deadline != 0L -> "Auftrag abgelaufen"
         pc && report == 0L -> "Warte auf den ersten Handy-Abgleich"
         pc -> "Letzter Abgleich · ${state.label}"
+        info.state == "ERROR" -> "Band-Anmeldung fehlgeschlagen · In Huawei Health prüfen"
         !connected -> "Huawei Band 8 · ${band.text}"
         else -> state.label
+    }
+    if (expanded) Dialog(onDismissRequest = { expanded = false }) {
+        var demo by remember { mutableStateOf(false) }
+        NeonCard(Modifier.widthIn(max = 370.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Label("Core Hacker · " + if (demo) "Beispieldaten" else "Meine Daten")
+                CoreHackerDial(app, tick, Modifier.width(196.dp).padding(vertical = 8.dp), demo)
+                Sub("Huawei-ID ${CoreHacker.ID} · Version 2.1.1 · 0,33 MB")
+                Sub("App-Nachbildung · Puls aus der letzten Messung. Fehlende Werte erscheinen als Strich.")
+                GhostButton(if (demo) "Meine Daten anzeigen" else "Beispiel wie im Store") { demo = !demo }
+                PrimaryButton("Schließen") { expanded = false }
+            }
+        }
     }
     NeonCard(modifier) {
         Label("Zifferblatt · Band 8")
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val shape = RoundedCornerShape(14.dp)
-            val cyan = Color(0xFF39E4F6)
-            Column(Modifier.width(75.dp).background(Color(0xFF051122), shape)
-                .border(1.dp, cyan, shape).padding(vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("☀ 24°   FR", color = cyan, fontSize = 10.sp)
-                Text("10:08", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                Text("▰▰▰▱▱", color = cyan, fontSize = 11.sp)
-                Text("♥ 97", color = Color(0xFFFF7199), fontSize = 12.sp)
-                Text("80%   3,66", color = cyan, fontSize = 10.sp)
-            }
+            CoreHackerDial(app, tick, Modifier.width(80.dp).clickable { expanded = true })
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text("Core Hacker", color = Neon.c.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Sub("Stilvorschau · Beispieldaten")
+                Text("Ansicht vergrößern ↗", color = Neon.c.accent, modifier = Modifier.clickable { expanded = true }.padding(vertical = 6.dp))
                 Sub(status, Modifier.padding(top = 6.dp))
             }
         }
@@ -65,7 +72,7 @@ internal fun CoreHackerCard(app: AppContainer, modifier: Modifier, tick: Long) {
                 Modifier.fillMaxWidth(), enabled = configured || waiting) {
                 face.pendingUntil.value = if (waiting) 0 else tick + CoreHacker.TIMEOUT
             }
-            Sub("Für zwei Minuten vorgemerkt. Nur für bereits installierte Zifferblätter.")
+            Sub("Der Auftrag gilt zwei Minuten. Das Zifferblatt muss installiert sein.")
         } else {
             val switch = state == CoreHacker.State.INSTALLED
             PrimaryButton(if (switch) "Core Hacker aktivieren" else "Bandstatus prüfen",

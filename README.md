@@ -37,7 +37,7 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### Handy (Android 14 oder neuer)
 
-1. `dist/NeonHealth-1.0.2.apk` aufs Handy kopieren und als Update öffnen.
+1. `dist/NeonHealth-1.0.3.apk` aufs Handy kopieren und als Update öffnen.
 2. App **Health Sync** aus dem Play Store installieren. Sie ist kostenpflichtig, ca. 3–5 € nach einer Testphase.
    - Als Quelle **Huawei Health** wählen, als Ziel **Health Connect**.
    - Schritte, Schlaf, Herzfrequenz, Ruhepuls, SpO₂, Training und Gewicht freigeben.
@@ -49,13 +49,13 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### PC (Windows)
 
-1. `dist/NeonHealth-1.0.2.exe` oder `dist/NeonHealth-1.0.2.msi` ausführen. Für den Start ohne Installation den gesamten Ordner `dist/NeonHealth-1.0.2-portabel` behalten und darin `NeonHealth.exe` öffnen.
+1. `dist/NeonHealth-1.0.3.exe` oder `dist/NeonHealth-1.0.3.msi` ausführen. Für den Start ohne Installation den gesamten Ordner `dist/NeonHealth-1.0.3-portabel` behalten und darin `NeonHealth.exe` öffnen.
 2. Beim ersten Start fragt Windows nach einer **Firewall-Freigabe**: für **private Netzwerke** erlauben. Ohne Freigabe findet das Handy die PC-App nicht.
 3. Optional: **Einstellungen → Mit Windows starten**, oder per Rechtsklick auf das Herz im Infobereich.
 
 ### Core Hacker auf dem Huawei Band 8
 
-Das Original-Zifferblatt (Huawei-ID 2186466893) muss über Huawei Health auf dem Band installiert sein. Die Kachel zeigt eine stilisierte Vorschau mit Beispieldaten. Die App enthält keine Huawei-Datei.
+Das Original-Zifferblatt (Huawei-ID 2186466893) muss über Huawei Health auf dem Band installiert sein. Die Kachel zeichnet eine eigene Ansicht mit Uhrzeit, Datum, Schritten, letztem Puls, Kalorien, Entfernung und bei direkter Verbindung verfügbarem Bandakku. Unter **Ansicht vergrößern** lässt sich zwischen eigenen Daten und dem Store-Beispiel wechseln. Für Wetter ist keine Datenquelle eingerichtet. Die Nachbildung läuft in NeonHealth und ist keine installierbare HWT-Datei.
 
 1. Auf dem Handy in NeonHealth **Bandstatus prüfen** wählen. Bei direkter Bandverbindung lässt sich das installierte Zifferblatt mit **Core Hacker aktivieren** auswählen. Der Aktivstatus stammt aus der Zifferblattliste des Bands.
 2. Am PC **Über Handy aktivieren** wählen und innerhalb von zwei Minuten auf dem verbundenen Handy **⟳** antippen. Beide Apps brauchen denselben WLAN-Abgleich und dasselbe Abgleichpasswort. Ein weiterer Abgleich übermittelt den aktualisierten Bandstatus. Der Auftrag bleibt nur im Arbeitsspeicher und geht nicht an GitHub.
