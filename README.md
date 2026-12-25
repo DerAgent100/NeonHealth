@@ -10,7 +10,7 @@ Nur für den privaten Gebrauch. Installation per APK (Handy) und MSI (PC), kein 
 
 | Bereich | Was drin ist |
 |---|---|
-| **Startseite** | Kacheln: Live-Puls, Schritte, Schlaf, Vitalwerte, Training, Gewicht, Wasser, Stimmung, Ziele, VRChat |
+| **Startseite** | Live-Puls oder letzter gespeicherter Puls des Tages mit Uhrzeit, Schritte, Schlaf, Vitalwerte, Training, Gewicht, Wasser, Stimmung, Ziele, VRChat |
 | **Detailansicht** | Tag / Woche / Monat / Jahr, Kennzahlen, **Erkenntnisse** (z. B. „Nach Trainingstagen schläfst du 14 min länger“), **Vergleich** zweier Werte (30 Tage, mit Korrelation), **Einfluss aus dem Tagebuch** (Stichworte wie Kaffee, VR, Alkohol) |
 | **Eingabe** | Schnellmenü (+), ausführlicher Tageseintrag, Zeitstrahl mit Ein-Tipp-Leiste und Rückgängig |
 | **Eigene Daten** | Gewicht, Wasser, Mahlzeiten/Kalorien, Stimmung, Notizen, Stichworte, Ziele, Erinnerungen |

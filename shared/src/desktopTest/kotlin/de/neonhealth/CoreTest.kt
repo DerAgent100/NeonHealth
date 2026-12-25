@@ -15,6 +15,17 @@ import java.nio.file.Files
 import java.time.LocalDate
 import kotlin.test.*
 
+class PulseTileTest {
+    @Test
+    fun lastStoredPulseSurvivesWithoutLiveStream() {
+        val samples = listOf(HrPoint(2000, 73), HrPoint(1000, 99))
+        assertEquals(samples.first(), de.neonhealth.ui.start.displayedPulse(null, samples))
+        val live = de.neonhealth.platform.LiveHr(82, 3000, "BLE")
+        assertEquals(HrPoint(3000, 82), de.neonhealth.ui.start.displayedPulse(live, samples))
+        assertNull(de.neonhealth.ui.start.displayedPulse(null, emptyList()))
+    }
+}
+
 class CryptoTest {
     @Test
     fun roundtrip() {

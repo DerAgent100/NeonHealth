@@ -23,12 +23,16 @@ import de.neonhealth.domain.Analytics
 import de.neonhealth.domain.Metric
 import de.neonhealth.model.EntryType
 import de.neonhealth.model.GoalMetric
+import de.neonhealth.model.HrPoint
+import de.neonhealth.platform.LiveHr
 import de.neonhealth.platform.BandStatus
 import de.neonhealth.ui.components.*
 import de.neonhealth.ui.theme.Neon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -65,6 +69,9 @@ fun TileGrid(columns: Int, tiles: List<Pair<Int, @Composable (Modifier) -> Unit>
     }
 }
 
+internal fun displayedPulse(fresh: LiveHr?, samples: List<HrPoint>): HrPoint? =
+    fresh?.let { HrPoint(it.at, it.bpm) } ?: samples.maxByOrNull { it.t }
+
 @Composable
 fun StartScreen(app: AppContainer, columns: Int) {
     val c = Neon.c
@@ -80,7 +87,12 @@ fun StartScreen(app: AppContainer, columns: Int) {
     val a = remember(data) { Analytics(data) }
     val today = LocalDate.now()
     val d = a.day(today)
-    val fresh = live?.takeIf { tick - it.at < 10_000 }
+    val fresh = live?.takeIf { tick - it.at in 0L until 10_000 && it.source != "Band (automatische Messung)" }
+    val pulse = remember(fresh, d) { displayedPulse(fresh, d?.hrSamples.orEmpty()) }
+    val storedTime = remember(pulse, fresh) {
+        if (fresh == null && pulse != null) Instant.ofEpochMilli(pulse.t).atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("HH:mm")) else null
+    }
 
     Column {
         // Kopf
@@ -105,7 +117,7 @@ fun StartScreen(app: AppContainer, columns: Int) {
             NeonCard(m.then(if (c.dark) Modifier.shadow(12.dp, CardShape, ambientColor = c.accent2, spotColor = c.accent2) else Modifier),
                 onClick = { app.nav.go(Screen.Detail(Metric.HEART)) }, borderColor = if (c.dark) c.accent2.copy(alpha = 0.6f) else null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Label("Live-Puls", Modifier.weight(1f))
+                    Label(if (storedTime == null) "Live-Puls" else "Letzter Puls", Modifier.weight(1f))
                     when {
                         vr.active && tick - vr.lastAt < 5_000 -> StatusPill("OSC aktiv")
                         band == BandStatus.CONNECTED -> StatusPill("Band verbunden", c.good)
@@ -115,9 +127,10 @@ fun StartScreen(app: AppContainer, columns: Int) {
                 }
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
                     Text("♥︎ ", color = c.accent2, fontSize = 22.sp, modifier = Modifier.padding(bottom = 8.dp))
-                    Num(fresh?.bpm?.toString() ?: "–", 52.sp)
+                    Num(pulse?.bpm?.toString() ?: "–", 52.sp)
                     Text(" bpm", fontSize = 13.sp, color = c.muted, modifier = Modifier.padding(bottom = 10.dp))
                 }
+                if (storedTime != null) Sub("Gespeicherter Wert · $storedTime Uhr")
                 val line = if (history.size >= 3) history.map { it.bpm.toFloat() } else d?.hrSamples?.map { it.bpm.toFloat() } ?: emptyList()
                 Sparkline(line, c.accent2)
                 val parts = listOfNotNull(
