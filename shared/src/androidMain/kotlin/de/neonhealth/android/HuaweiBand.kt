@@ -12,7 +12,8 @@ import de.neonhealth.data.zone
 import de.neonhealth.huawei.Transport
 import de.neonhealth.model.HealthDay
 import de.neonhealth.model.HrPoint
-import de.neonhealth.platform.CoreHacker
+import de.neonhealth.platform.BandFace
+import nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager
 import de.neonhealth.model.SleepStage
 import de.neonhealth.platform.BandStatus
 import de.neonhealth.platform.LiveHr
@@ -106,6 +107,19 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         open(address)
     }
 
+    fun pairAgain() {
+        val old = provider ?: return
+        val address = wantedAddress ?: return
+        if (info.value.state !in setOf("ERROR", "RECONNECTING") || uploadState.value.running) return
+        disconnect(keepWanted = true)
+        val next = HuaweiSupportProvider(ctx, old.device, this, this)
+        next.requestPairing()
+        provider = next
+        main.postDelayed({
+            if (provider === next && wantedAddress == address && gatt == null) open(address)
+        }, 600)
+    }
+
     private fun open(address: String) {
         val dev = manager?.adapter?.getRemoteDevice(address) ?: return
         app.bandStatus.value = BandStatus.CONNECTING
@@ -122,7 +136,9 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     }
 
     private fun resetConnection() {
-        app.coreHacker.state.value = CoreHacker.State.UNKNOWN
+        app.coreHacker.state.value = BandFace.State.UNKNOWN
+        app.coreNeon.state.value = BandFace.State.UNKNOWN
+        if (uploadState.value.running) uploadState.value = WatchfaceUploadState(message = "Verbindung unterbrochen")
         watchfaces.value = emptyList()
         info.value = info.value.copy(state = "OFF", syncing = false, detail = "Getrennt")
         gatt = null
@@ -209,7 +225,6 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
 
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
             if (g !== gatt) return
-            if (ch.uuid != BleHeartRate.HR_MEASUREMENT) Log.d(TAG, "RX " + value.joinToString("") { "%02x".format(it) })
             when (ch.uuid) {
                 HuaweiConstants.UUID_CHARACTERISTIC_HUAWEI_READ -> {
                     val copy = value.copyOf()
@@ -234,7 +249,15 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
             g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
         } else {
             // Alle Benachrichtigungen aktiv → Anmeldung beim Band starten
-            main.post { provider?.startAuthentication() }
+            main.post {
+                if (gatt !== g) return@post
+                provider?.startAuthentication()
+                main.postDelayed({
+                    if (gatt === g && info.value.state == HuaweiSupportProvider.STATE_AUTHENTICATING) {
+                        fail("Kopplung am Band nicht bestätigt")
+                    }
+                }, 60_000)
+            }
         }
     }
 
@@ -266,7 +289,6 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         }
         val ch = writeChar
         if (ch == null) { synchronized(queue) { busy = false }; return }
-        Log.d(TAG, "TX " + op.data.joinToString("") { "%02x".format(it) })
         val res = g.writeCharacteristic(ch, op.data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
         if (res != BluetoothStatusCodes.SUCCESS) {
             // Später erneut versuchen
@@ -314,7 +336,7 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     }
 
     private fun finishSync(ok: Boolean) {
-        if (ok && app.coreHacker.state.value == CoreHacker.State.UNKNOWN) {
+        if (ok && app.coreHacker.state.value == BandFace.State.UNKNOWN) {
             val current = gatt
             main.post { if (current != null && current === gatt) refreshWatchfaces() }
         }
@@ -463,16 +485,23 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         val p = provider ?: return
         if (!isReady || gatt == null) return
         val installed = p.huaweiWatchfaceManager.installedWatchfaceInfoList ?: return
-        val core = installed.firstOrNull { it.fileName == CoreHacker.ID }
-        app.coreHacker.state.value = when {
-            core == null -> CoreHacker.State.MISSING
-            core.isCurrent -> CoreHacker.State.ACTIVE
-            else -> CoreHacker.State.INSTALLED
+        for (face in listOf(app.coreHacker, app.coreNeon)) {
+            val item = installed.firstOrNull { it.fileName == face.id }
+            face.state.value = when {
+                item == null -> BandFace.State.MISSING
+                item.isCurrent -> BandFace.State.ACTIVE
+                else -> BandFace.State.INSTALLED
+            }
         }
-        Log.i(TAG, "Core Hacker: ${app.coreHacker.state.value}")
+        Log.i(TAG, "Core Neon: ${app.coreNeon.state.value}, Core Hacker: ${app.coreHacker.state.value}")
         watchfaces.value = apps.map {
             val id = HuaweiWatchfaceManager.toWatchfaceId(it.uuid)
-            WatchfaceEntry(it.uuid, if (id == CoreHacker.ID) "Core Hacker" else it.name ?: id)
+            WatchfaceEntry(it.uuid, when (id) {
+                BandFace.HACKER -> "Core Hacker"
+                BandFace.NEON -> "Core Neon ${BandFace.NEON_VERSION}"
+                "814260211" -> "Core Neon 2.1.1 (alt)"
+                else -> it.name ?: id
+            })
         }
     }
 
@@ -492,19 +521,43 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
         p.huaweiWatchfaceManager.requestWatchfaceList()
     }
 
-    fun activateCoreHacker() {
+    fun activateCoreHacker() = useFace(app.coreHacker)
+    fun useCoreNeon() = useFace(app.coreNeon)
+
+    private fun useFace(face: BandFace) {
         main.post {
             val p = provider ?: return@post
             if (!isReady || gatt == null || uploadState.value.running) return@post
-            val installed = p.huaweiWatchfaceManager.installedWatchfaceInfoList.orEmpty()
-            val face = installed.firstOrNull { it.fileName == CoreHacker.ID } ?: return@post
-            if (face.isCurrent || app.coreHacker.state.value == CoreHacker.State.SWITCHING) return@post
-            app.coreHacker.state.value = CoreHacker.State.SWITCHING
-            activateWatchface(HuaweiWatchfaceManager.toWatchfaceUUID(face.fileName))
-            main.postDelayed({
-                if (provider === p) app.coreHacker.state.compareAndSet(CoreHacker.State.SWITCHING, CoreHacker.State.FAILED)
-            }, 15_000)
+            val installed = p.huaweiWatchfaceManager.installedWatchfaceInfoList ?: return@post
+            val item = installed.firstOrNull { it.fileName == face.id }
+            if (item == null) {
+                if (face !== app.coreNeon || face.state.value != BandFace.State.MISSING) return@post
+                if (!p.device.name.orEmpty().startsWith("HUAWEI Band 8", ignoreCase = true)) {
+                    uploadState.value = WatchfaceUploadState(message = "Für Core Neon ein Huawei Band 8 verbinden")
+                    return@post
+                }
+                val bytes = runCatching { ctx.assets.open("watchfaces/core-neon.bin").use { it.readBytes() } }
+                    .getOrElse {
+                        uploadState.value = WatchfaceUploadState(message = "Core Neon konnte nicht geladen werden")
+                        return@post
+                    }
+                sendFace(p, HuaweiUploadManager.UploadDataBuffer(bytes), "${BandFace.NEON}_${BandFace.NEON_VERSION}")
+            } else if (!item.isCurrent && face.state.value == BandFace.State.INSTALLED) {
+                activateWatchface(HuaweiWatchfaceManager.toWatchfaceUUID(item.fileName))
+                checkActivation(p, face)
+            }
         }
+    }
+
+    private fun checkActivation(p: HuaweiSupportProvider, face: BandFace) {
+        face.state.value = BandFace.State.SWITCHING
+        val connection = gatt
+        for (delay in listOf(2500L, 8000L, 16000L)) main.postDelayed({
+            if (provider === p && connection === gatt && face.state.value != BandFace.State.ACTIVE) refreshWatchfaces()
+        }, delay)
+        main.postDelayed({
+            if (provider === p && connection === gatt) face.state.compareAndSet(BandFace.State.SWITCHING, BandFace.State.FAILED)
+        }, 22_000)
     }
 
     fun activateWatchface(uuid: java.util.UUID) { provider?.getHuaweiWatchfaceManager()?.setWatchface(uuid) }
@@ -514,23 +567,51 @@ class HuaweiBand(private val ctx: Context, private val app: AppContainer) : Tran
     fun uploadWatchface(uri: android.net.Uri) {
         val p = provider ?: return
         if (!isReady) { uploadState.value = WatchfaceUploadState(message = "Band nicht verbunden"); return }
-        val um = p.getHuaweiUploadManager()
+        if (uploadState.value.running) return
         val helper = nodomain.freeyourgadget.gadgetbridge.util.UriHelper.get(uri, ctx)
         val data = nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager.UploadDataFile(helper)
+        sendFace(p, data, p.huaweiWatchfaceManager.randomName)
+    }
+
+    private fun sendFace(p: HuaweiSupportProvider, data: HuaweiUploadManager.UploadData, name: String) {
+        val um = p.huaweiUploadManager
         if (data.getSHA256() == null) { uploadState.value = WatchfaceUploadState(message = "Datei konnte nicht gelesen werden"); return }
         val info = nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager.FileUploadInfo()
         info.fileType = nodomain.freeyourgadget.gadgetbridge.devices.huawei.packets.FileUpload.Filetype.watchface
-        info.fileName = p.getHuaweiWatchfaceManager().randomName
+        info.fileName = name
         info.setUploadData(data)
-        info.fileUploadCallback = object : nodomain.freeyourgadget.gadgetbridge.service.devices.huawei.HuaweiUploadManager.FileUploadCallback {
+        val connection = gatt
+        var lastActivity = android.os.SystemClock.elapsedRealtime()
+        val timeout = object : Runnable {
+            override fun run() {
+                if (provider !== p || connection !== gatt || um.fileUploadInfo !== info) return
+                val left = 60_000L - (android.os.SystemClock.elapsedRealtime() - lastActivity)
+                if (left > 0) main.postDelayed(this, left) else {
+                    um.fileUploadInfo = null
+                    uploadState.value = WatchfaceUploadState(message = "Keine Antwort vom Band. Bitte erneut versuchen.")
+                    refreshWatchfaces()
+                }
+            }
+        }
+        info.fileUploadCallback = object : HuaweiUploadManager.FileUploadCallback {
             override fun onUploadStart() { uploadState.value = WatchfaceUploadState(running = true, message = "Übertragung läuft …") }
-            override fun onUploadProgress(progress: Int) { uploadState.value = uploadState.value.copy(progress = progress) }
-            override fun onUploadComplete() { uploadState.value = WatchfaceUploadState(running = false, progress = 100, message = "Zifferblatt übertragen"); refreshWatchfaces() }
+            override fun onUploadProgress(progress: Int) {
+                lastActivity = android.os.SystemClock.elapsedRealtime()
+                uploadState.value = uploadState.value.copy(progress = progress)
+            }
+            override fun onUploadComplete() {
+                if (provider !== p || connection !== gatt) return
+                uploadState.value = WatchfaceUploadState(progress = 100, message = "Daten gesendet")
+                if (name.startsWith(BandFace.NEON + "_")) checkActivation(p, app.coreNeon)
+                else refreshWatchfaces()
+            }
             override fun onError(code: Int) { uploadState.value = WatchfaceUploadState(message = "Fehler beim Hochladen (Code $code)") }
         }
         um.fileUploadInfo = info
+        main.postDelayed(timeout, 60_000)
         uploadState.value = WatchfaceUploadState(running = true, message = "Anfrage wird gesendet …")
         runCatching { SendFileUploadInfo(p, um).doPerform() }.onFailure {
+            um.fileUploadInfo = null
             uploadState.value = WatchfaceUploadState(message = "Fehler: ${it.message}")
         }
     }

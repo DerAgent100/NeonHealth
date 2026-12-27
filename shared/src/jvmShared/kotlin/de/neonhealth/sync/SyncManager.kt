@@ -13,7 +13,8 @@ data class SyncState(val running: Boolean = false, val message: String = "")
 
 /** Steuert den Abgleich: zuerst direkt im WLAN mit der PC-App, dann über GitHub. */
 class SyncManager(private val store: Store, private val isDesktop: Boolean,
-    private val face: de.neonhealth.platform.CoreHacker, private val activateFace: () -> Unit) {
+    private val face: de.neonhealth.platform.BandFace, private val activateFace: () -> Unit,
+    private val neon: de.neonhealth.platform.BandFace, private val useNeon: () -> Unit) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
@@ -41,10 +42,13 @@ class SyncManager(private val store: Store, private val isDesktop: Boolean,
                     }
                     if (host.isNotBlank()) {
                         val challenge = face.challenge()
-                        val outgoing = store.data.value.copy(faceChallenge = challenge, faceStatus = face.state.value.name)
+                        val outgoing = store.data.value.copy(faceChallenge = challenge, faceStatus = face.state.value.name, neonStatus = neon.state.value.name)
                         val answer = Crypto.unpack(LanClient.exchange(host, Crypto.pack(outgoing, s.syncPassword)), s.syncPassword)
-                        store.merge(answer.copy(faceChallenge = null, faceStatus = null, faceReply = null))
-                        if (answer.faceReply == challenge) activateFace()
+                        store.merge(answer.copy(faceChallenge = null, faceStatus = null, faceReply = null, neonStatus = null))
+                        when (answer.faceReply) {
+                            challenge -> activateFace()
+                            "neon:$challenge" -> useNeon()
+                        }
                         store.updateSettings { it.copy(lastLanSync = now()) }
                         msgs += "PC-App ✓"
                     } else msgs += "PC-App nicht gefunden"

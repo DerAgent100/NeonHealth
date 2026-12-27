@@ -1,5 +1,7 @@
 package de.neonhealth.android
 
+import androidx.compose.ui.graphics.asImageBitmap
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -75,6 +77,11 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
 
     override fun refreshWatchfaces() { huawei.refreshWatchfaces() }
     override fun activateCoreHacker() = huawei.activateCoreHacker()
+    override fun pairBandAgain() = huawei.pairAgain()
+    override fun useCoreNeon() = huawei.useCoreNeon()
+    override fun coreNeonPreview() = ctx.assets.open("watchfaces/core-neon.jpg").use {
+        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+    }
 
     private var handingOff = false
     override fun openHuaweiHealth(): Boolean {

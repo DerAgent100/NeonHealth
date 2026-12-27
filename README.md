@@ -37,7 +37,7 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### Handy (Android 14 oder neuer)
 
-1. `dist/NeonHealth-1.0.3.apk` aufs Handy kopieren und als Update öffnen.
+1. `dist/NeonHealth-1.0.7.apk` aufs Handy kopieren und als Update öffnen.
 2. App **Health Sync** aus dem Play Store installieren. Sie ist kostenpflichtig, ca. 3–5 € nach einer Testphase.
    - Als Quelle **Huawei Health** wählen, als Ziel **Health Connect**.
    - Schritte, Schlaf, Herzfrequenz, Ruhepuls, SpO₂, Training und Gewicht freigeben.
@@ -49,9 +49,38 @@ NeonHealth (Handy) ◄── WLAN (verschlüsselt) ──► NeonHealth (PC) ─
 
 ### PC (Windows)
 
-1. `dist/NeonHealth-1.0.3.exe` oder `dist/NeonHealth-1.0.3.msi` ausführen. Für den Start ohne Installation den gesamten Ordner `dist/NeonHealth-1.0.3-portabel` behalten und darin `NeonHealth.exe` öffnen.
+1. `dist/NeonHealth-1.0.7.exe` oder `dist/NeonHealth-1.0.7.msi` ausführen. Für den Start ohne Installation den gesamten Ordner `dist/NeonHealth-1.0.7-portabel` behalten und darin `NeonHealth.exe` öffnen.
 2. Beim ersten Start fragt Windows nach einer **Firewall-Freigabe**: für **private Netzwerke** erlauben. Ohne Freigabe findet das Handy die PC-App nicht.
 3. Optional: **Einstellungen → Mit Windows starten**, oder per Rechtsklick auf das Herz im Infobereich.
+
+### Core Neon auf dem Huawei Band 8
+
+NeonHealth 1.0.7 enthält die Vorschau und die Banddatei für Core Neon 2.1.2 offline. Die Vorschau zeigt Beispielwerte. Die Version 2.1.2 nutzt Zifferngrafiken für die Messwerte und zeigt die Distanz in Metern. Sie bekommt eine eigene Kennung, damit die alte Version erhalten bleibt. Die sechs Datenfelder, die Uhrzeit und das Datum auf dem Band sind als dynamische Ebenen angelegt.
+
+1. Das Band direkt mit NeonHealth auf dem Handy verbinden. Eine gleichzeitig aktive Huawei-Health-Verbindung kann die Anmeldung unterbrechen. Falls die Anmeldung fehlschlägt, auf der Startseite **Band erneut koppeln** wählen und die Anfrage an der Uhr bestätigen.
+2. Auf der Startseite **Bandstatus prüfen** und dann **Core Neon installieren** wählen. Falls das Zifferblatt bereits vorhanden ist, **Core Neon aktivieren** wählen. Nur **Auf dem Band aktiv** bestätigt den Wechsel. Nach dem Senden wird die Liste mehrmals neu abgefragt.
+3. Vom PC aus **Über Handy installieren oder aktivieren** wählen. Innerhalb von zwei Minuten am verbundenen Handy **⟳** antippen. Beide Geräte brauchen 1.0.7, denselben WLAN-Abgleich und dasselbe Abgleichpasswort. Ein erneuter Abgleich meldet den Bandstatus zurück. Der Auftrag bleibt im Arbeitsspeicher. Die App überträgt die eingebettete Banddatei und akzeptiert keine beliebigen Dateien vom PC.
+4. Über **Core Hacker ansehen** zum bisherigen Zifferblatt wechseln.
+
+Die Datei `shared/src/jvmShared/resources/watchfaces/core-neon.bin` entspricht dem Eintrag `com.huawei.watchface` des lokal gebauten Bandpakets für HWHD07. Die XML-Projektdatei ist zum Bearbeiten in Theme Studio bestimmt. Beim Erstellen des Bandpakets wurde [huawei-band-watchface](https://github.com/WZY032013/huawei-band-watchface/tree/f1a72bbf491030fcf9488fe9731eb925453cfa25) für die Bildkodierung und die Paketprüfung verwendet. Die Ebenen wurden gegen das mit Theme Studio gelieferte Schema geprüft.
+
+#### Core Neon neu bauen (optional)
+
+Die App-Builds verwenden die bereits enthaltenen Ressourcen. Zum Ändern des Zifferblatts unter Windows braucht man JDK 21, Theme Studio mit `template_watch2.proto`, Python, Pillow und die folgenden einmaligen Vorbereitungen im Projektordner.
+
+```powershell
+git clone https://github.com/WZY032013/huawei-band-watchface.git watchfaces/build/hbf-reference
+git -C watchfaces/build/hbf-reference checkout f1a72bbf491030fcf9488fe9731eb925453cfa25
+python -m pip install --target watchfaces/build/validation grpcio-tools
+python -m pip install Pillow numpy
+```
+
+```powershell
+java watchfaces/CoreNeon.java
+python watchfaces/pack_neon.py
+```
+
+Die Java-Datei erzeugt das bearbeitbare Projekt in `watchfaces/build/Revision212`. Der zweite Schritt prüft das Bandformat und schreibt `dist/Core Neon Band8 2.1.2.hwt`, die Binärdatei und das Vorschaubild für beide Apps. Die ursprüngliche `watchfaces/build/Core Neon.hwt` bleibt unangetastet.
 
 ### Core Hacker auf dem Huawei Band 8
 

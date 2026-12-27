@@ -29,9 +29,16 @@ public class AsynchronousResponse {
 
     public void handleResponse(HuaweiPacket response) {
         try {
+            // ResponseManager leitet spontane Antworten ohne Request.handleResponse weiter.
+            // Vor dem ersten Zugriff sind Status, Datei-ID und Blockgröße noch null bzw. 0.
+            if (response.serviceId == FileUpload.id ||
+                    (response.serviceId == Watchface.id && response.commandId == Watchface.WatchfaceConfirm.id)) {
+                response.parseTlv();
+            }
             handleFileUpload(response);
             handleWatchfaceConfirm(response);
-        } catch (Request.ResponseParseException e) {
+        } catch (Request.ResponseParseException | HuaweiPacket.ParseException e) {
+            support.getHuaweiUploadManager().setFileUploadInfo(null);
             support.onUploadDone(false, "Antwort des Bands konnte nicht gelesen werden");
             return;
         }
@@ -76,7 +83,11 @@ public class AsynchronousResponse {
                 throw new Request.ResponseTypeMismatchException(response, FileUpload.FileNextChunkParams.class);
             if (info == null) return;
             FileUpload.FileNextChunkParams resp = (FileUpload.FileNextChunkParams) response;
-            info.setUploadChunkSize(resp.nextchunkSize);
+            if (resp.bytesUploaded < 0 || resp.bytesUploaded >= info.getFileSize() ||
+                    resp.nextchunkSize <= 0 || info.getUnitSize() <= 0) {
+                throw new Request.ResponseParseException("Ungültige Blockanforderung");
+            }
+            info.setUploadChunkSize(Math.min(resp.nextchunkSize, info.getFileSize() - resp.bytesUploaded));
             info.setCurrentUploadPosition(resp.bytesUploaded);
             int progress = Math.round(((float) resp.bytesUploaded / (float) info.getFileSize()) * 100);
             try {

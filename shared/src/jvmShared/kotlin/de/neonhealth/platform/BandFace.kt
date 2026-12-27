@@ -3,10 +3,12 @@ package de.neonhealth.platform
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.UUID
 
-/** Nur ein bereits installiertes Zifferblatt auswählen, nie eine Datei vom PC ausführen. */
-class CoreHacker {
+/** Der PC darf eine Auswahl anfordern. Die Banddatei stammt ausschließlich aus der App. */
+class BandFace(val id: String) {
     companion object {
-        const val ID = "2186466893"
+        const val HACKER = "2186466893"
+        const val NEON = "814260212"
+        const val NEON_VERSION = "2.1.2"
         const val TIMEOUT = 120_000L
     }
 
@@ -33,8 +35,8 @@ class CoreHacker {
             pendingUntil.value = 0
             return null
         }
-        if (report != State.INSTALLED) return null
+        if (report != State.INSTALLED && !(id == NEON && report == State.MISSING)) return null
         pendingUntil.value = 0
-        return challenge
+        return if (id == NEON) "neon:$challenge" else challenge
     }
 }

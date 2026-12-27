@@ -1,5 +1,7 @@
 package de.neonhealth.desktop
 
+import androidx.compose.ui.graphics.toComposeImageBitmap
+
 import de.neonhealth.platform.PlatformHooks
 import java.io.File
 import java.net.Inet4Address
@@ -8,6 +10,10 @@ import java.net.NetworkInterface
 /** Windows-spezifische Funktionen. */
 class DesktopHooks : PlatformHooks {
     override val isDesktop = true
+
+    override fun coreNeonPreview() = javaClass.getResourceAsStream("/watchfaces/core-neon.jpg")?.use {
+        org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()
+    }
 
     /** Wird vom Fenster gesetzt (Windows-Benachrichtigung über das Infobereich-Symbol). */
     var notifier: ((String, String) -> Unit)? = null

@@ -69,6 +69,9 @@ interface PlatformHooks {
     val watchfaceUpload: StateFlow<WatchfaceUpload> get() = MutableStateFlow(WatchfaceUpload())
     fun refreshWatchfaces() {}
     fun activateCoreHacker() {}
+    fun useCoreNeon() {}
+    fun pairBandAgain() {}
+    fun coreNeonPreview(): androidx.compose.ui.graphics.ImageBitmap? = null
     fun openHuaweiHealth(): Boolean = false
     fun activateWatchface(id: String) {}
     fun deleteWatchface(id: String) {}

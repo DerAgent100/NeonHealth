@@ -115,6 +115,7 @@ data class SyncData(
     val faceChallenge: String? = null,
     val faceStatus: String? = null,
     val faceReply: String? = null,
+    val neonStatus: String? = null,
 )
 
 @Serializable

@@ -132,6 +132,11 @@ public class HuaweiSupportProvider {
     // Verbindungsablauf
     // ------------------------------------------------------------------
 
+    /** Einmalig über den regulären Bestätigungsdialog koppeln. Gespeicherte Daten nicht vorab löschen. */
+    public void requestPairing() {
+        firstConnection = true;
+    }
+
     /** Startet Anmeldung und Einrichtung, sobald die Bluetooth-Verbindung steht. */
     public void startAuthentication() {
         synchronized (this) { dynamicStarted = false; setupFinished = false; }

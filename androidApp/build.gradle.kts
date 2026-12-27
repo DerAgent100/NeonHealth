@@ -14,8 +14,8 @@ android {
         applicationId = "de.neonhealth.app"
         minSdk = 34
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.3"
+        versionCode = 7
+        versionName = "1.0.7"
     }
 
     buildTypes {

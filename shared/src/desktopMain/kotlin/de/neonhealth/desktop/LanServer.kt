@@ -42,9 +42,10 @@ class LanServer(private val app: AppContainer) {
                     val incoming = try { Crypto.unpack(body, pw) } catch (e: WrongPasswordException) {
                         ex.sendResponseHeaders(403, -1); return@createContext
                     }
-                    app.store.merge(incoming.copy(faceChallenge = null, faceStatus = null, faceReply = null))
+                    app.store.merge(incoming.copy(faceChallenge = null, faceStatus = null, faceReply = null, neonStatus = null))
                     app.store.updateSettings { it.copy(lastLanSync = now()) }
-                    val reply = app.coreHacker.reply(incoming.faceChallenge, incoming.faceStatus, now())
+                    val reply = app.coreNeon.reply(incoming.faceChallenge, incoming.neonStatus, now())
+                        ?: app.coreHacker.reply(incoming.faceChallenge, incoming.faceStatus, now())
                     val answer = Crypto.pack(app.store.data.value.copy(faceReply = reply), pw)
                     ex.responseHeaders.add("Content-Type", "application/octet-stream")
                     ex.sendResponseHeaders(200, answer.size.toLong())

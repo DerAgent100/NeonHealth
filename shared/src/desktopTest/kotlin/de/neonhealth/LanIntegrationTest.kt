@@ -49,6 +49,19 @@ class LanIntegrationTest {
             pc.coreHacker.pendingUntil.value = System.currentTimeMillis() + 60_000
             assertNull(Crypto.unpack(exchange(request.copy(faceStatus = "ACTIVE")), "gemeinsam123").faceReply)
             assertEquals(0L, pc.coreHacker.pendingUntil.value)
+
+            pc.coreNeon.pendingUntil.value = System.currentTimeMillis() + 60_000
+            fun neonReply(status: String?) = Crypto.unpack(
+                exchange(request.copy(neonStatus = status)), "gemeinsam123"
+            ).faceReply
+            assertNull(neonReply(null)) // älteres Handy
+            assertNull(neonReply("UNKNOWN"))
+            assertEquals("neon:probe", neonReply("MISSING"))
+            assertNull(neonReply("MISSING"))
+            assertNull(pc.store.data.value.neonStatus)
+            pc.coreNeon.pendingUntil.value = System.currentTimeMillis() + 60_000
+            assertNull(neonReply("ACTIVE"))
+            assertEquals(0L, pc.coreNeon.pendingUntil.value)
         } finally {
             server.stop()
             pcDir.deleteRecursively(); phoneDir.deleteRecursively()
