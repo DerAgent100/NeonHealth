@@ -32,18 +32,26 @@ object LanClient {
         }
     }
 
-    /** Schickt die eigenen (verschlüsselten) Daten und bekommt die zusammengeführten Daten des PCs zurück. */
-    fun exchange(host: String, blob: ByteArray, port: Int = NeonPorts.SYNC_HTTP): ByteArray {
-        val c = URL("http://$host:$port/sync").openConnection() as HttpURLConnection
-        c.requestMethod = "POST"
-        c.connectTimeout = 4_000
-        c.readTimeout = 20_000
-        c.doOutput = true
-        c.setRequestProperty("Content-Type", "application/octet-stream")
-        c.outputStream.use { it.write(blob) }
-        val code = c.responseCode
-        if (code == 403) throw SyncException("PC-App: anderes Abgleich-Passwort eingestellt")
-        if (code !in 200..299) throw SyncException("PC-App antwortet mit Fehler $code")
-        return c.inputStream.use { it.readBytes() }.also { c.disconnect() }
+    fun exchange(host: String, blob: ByteArray, port: Int = NeonPorts.SYNC_HTTP,
+                 open: ((URL) -> HttpURLConnection)? = null): ByteArray {
+        require(host == "127.0.0.1" || ConnectionManager.privateHost(host))
+        val url = URL("http://$host:$port/sync")
+        val c = open?.invoke(url) ?: (url.openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection)
+        try {
+            c.instanceFollowRedirects = false
+            c.requestMethod = "POST"
+            c.connectTimeout = if (host == "127.0.0.1") 800 else 2400
+            c.readTimeout = 12_000
+            c.doOutput = true
+            c.setFixedLengthStreamingMode(blob.size)
+            c.setRequestProperty("Content-Type", "application/octet-stream")
+            c.outputStream.use { it.write(blob) }
+            val code = c.responseCode
+            if (code == 403) throw SyncException("PC-App hat ein anderes Abgleichpasswort")
+            if (code == 409) throw SyncException("Bitte Auswahl und Passwort auf dem PC prüfen")
+            if (code !in 200..299) throw SyncException("PC-App meldet Fehler $code")
+            return c.inputStream.use { it.readBytes() }
+        } finally { c.disconnect() }
     }
+
 }

@@ -116,6 +116,7 @@ data class SyncData(
     val faceStatus: String? = null,
     val faceReply: String? = null,
     val neonStatus: String? = null,
+    val link: de.neonhealth.sync.Link? = null,
 )
 
 @Serializable
@@ -136,12 +137,10 @@ data class Settings(
     val syncPassword: String = "",
     val pcHost: String = "",
     val lanEnabled: Boolean = true,
-    val githubOwner: String = "",
-    val githubRepo: String = "neonhealth-daten",
-    val githubToken: String = "",
+    val route: de.neonhealth.sync.Route = de.neonhealth.sync.Route.AUTO,
+    val vpnHost: String = "",
     val syncIntervalMin: Int = 15,
     val lastLanSync: Long = 0,
-    val lastGitSync: Long = 0,
     val lastSyncError: String = "",
     // Datenquellen
     val bandAddress: String = "",

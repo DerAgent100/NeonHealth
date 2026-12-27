@@ -21,7 +21,7 @@ import de.neonhealth.model.Settings
 import de.neonhealth.model.ThemeMode
 import de.neonhealth.osc.NeonPorts
 import de.neonhealth.platform.BandStatus
-import de.neonhealth.sync.GitHubSync
+import de.neonhealth.ui.start.ConnectionBar
 import de.neonhealth.ui.components.*
 import de.neonhealth.ui.eingabe.toDoubleDe
 import de.neonhealth.ui.start.rememberTicker
@@ -70,12 +70,8 @@ fun SettingsScreen(app: AppContainer, wide: Boolean) {
 
         SectionTitle("Abgleich")
         Group {
-            SettingRow("🖥️", if (app.isDesktop) "Handy im WLAN" else "PC-App",
+            SettingRow("🖥️", if (app.isDesktop) "Handy" else "PC-App",
                 if (s.lastLanSync > 0) "zuletzt ${ago(s.lastLanSync, tick)}" else if (app.isDesktop) "wartet auf das Handy" else s.pcHost.ifBlank { "nicht gekoppelt" },
-                onClick = { app.nav.go(Screen.SettingsSync) })
-            Divider()
-            SettingRow("🐙", "GitHub-Repository",
-                if (s.githubOwner.isBlank()) "nicht eingerichtet" else "privat · ${s.githubRepo}" + if (s.lastGitSync > 0) " · ${ago(s.lastGitSync, tick)}" else "",
                 onClick = { app.nav.go(Screen.SettingsSync) })
             Divider()
             SettingRow("🔒", "Verschlüsselung", value = if (s.syncPassword.isBlank()) "Passwort fehlt" else "AES-256 · an", onClick = { app.nav.go(Screen.SettingsSync) })
@@ -125,7 +121,7 @@ fun SettingsScreen(app: AppContainer, wide: Boolean) {
     }
 }
 
-/** Abgleich: Passwort, WLAN, GitHub, Intervall. */
+/** Abgleich: Passwort, USB, VPN, Intervall. */
 @Composable
 fun SyncSettingsScreen(app: AppContainer) {
     val c = Neon.c
@@ -136,9 +132,7 @@ fun SyncSettingsScreen(app: AppContainer) {
     var pw by remember { mutableStateOf(s.syncPassword) }
     var pw2 by remember { mutableStateOf(s.syncPassword) }
     var host by remember { mutableStateOf(s.pcHost) }
-    var owner by remember { mutableStateOf(s.githubOwner) }
-    var repo by remember { mutableStateOf(s.githubRepo) }
-    var token by remember { mutableStateOf(s.githubToken) }
+    var vpn by remember { mutableStateOf(s.vpnHost) }
     var info by remember { mutableStateOf("") }
     fun upd(block: (Settings) -> Settings) = app.store.updateSettings(block)
 
@@ -147,7 +141,7 @@ fun SyncSettingsScreen(app: AppContainer) {
 
         NeonCard(Modifier.fillMaxWidth()) {
             Label("Verschlüsselungs-Passwort")
-            Sub("Muss auf Handy und PC gleich sein. Ohne dieses Passwort sind die Daten bei GitHub nicht lesbar – auch nicht für dich. Gut merken!", Modifier.padding(vertical = 6.dp))
+            Sub("Muss auf Handy und PC gleich sein. Der Abgleich läuft verschlüsselt zwischen deinen Geräten.", Modifier.padding(vertical = 6.dp))
             NeonField(pw, { pw = it }, "Passwort", password = true)
             Spacer(Modifier.height(8.dp))
             NeonField(pw2, { pw2 = it }, "Passwort wiederholen", password = true)
@@ -167,7 +161,7 @@ fun SyncSettingsScreen(app: AppContainer) {
                 if (ips.isNotEmpty()) Sub("Adresse dieses PCs: ${ips.joinToString(", ")}", Modifier.padding(top = 6.dp), color = c.accent)
             } else {
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Body("Direkt mit der PC-App abgleichen", Modifier.weight(1f))
+                    Body("Abgleich im Heimnetz erlauben", Modifier.weight(1f))
                     NeonSwitch(s.lanEnabled) { on -> upd { it.copy(lanEnabled = on) } }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -190,26 +184,19 @@ fun SyncSettingsScreen(app: AppContainer) {
         Spacer(Modifier.height(12.dp))
 
         NeonCard(Modifier.fillMaxWidth()) {
-            Label("Unterwegs über GitHub")
-            Sub("Ein eigenes privates Repository nur für die verschlüsselten Daten. Token: GitHub → Settings → Developer settings → Fine-grained token mit „Contents: Read and write“ für dieses Repo (zum automatischen Anlegen zusätzlich „Administration“).", Modifier.padding(vertical = 6.dp))
-            NeonField(owner, { owner = it.trim(); upd { st -> st.copy(githubOwner = owner) } }, "GitHub-Benutzername")
+            Label("Verbindungen")
             Spacer(Modifier.height(8.dp))
-            NeonField(repo, { repo = it.trim(); upd { st -> st.copy(githubRepo = repo) } }, "Repository", placeholder = "neonhealth-daten")
-            Spacer(Modifier.height(8.dp))
-            NeonField(token, { token = it.trim(); upd { st -> st.copy(githubToken = token) } }, "Zugriffs-Token", password = true)
-            Spacer(Modifier.height(10.dp))
-            GhostButton("Repository prüfen / anlegen") {
-                info = "Prüfe GitHub …"
-                scope.launch {
-                    info = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val gh = GitHubSync(owner, repo, token)
-                            if (gh.repoExists()) "Repository gefunden ✓" else { gh.createRepo(); "Privates Repository „$repo“ angelegt ✓" }
-                        }.getOrElse { it.message ?: "Fehler" }
-                    }
-                }
+            ConnectionBar(app, tick, false)
+            if (app.isDesktop) {
+                val usb by app.connections.usbStatus.collectAsState()
+                Sub(usb)
+                Sub("Für USB die Platform-Tools des Android SDK installieren und diesen PC am Handy freigeben. Für VPN am Handy die private VPN-Adresse dieses PCs eintragen.")
+            } else {
+                NeonField(vpn, { vpn = it.trim(); upd { st -> st.copy(vpnHost = vpn) } },
+                    "VPN-Adresse des PCs", placeholder = "z. B. 10.8.0.2")
+                Sub("Für unterwegs zuerst das private VPN verbinden. USB nutzt das auf diesem PC freigegebene USB-Debugging.")
             }
-            if (s.lastGitSync > 0) Sub("Zuletzt abgeglichen ${ago(s.lastGitSync, tick)}", Modifier.padding(top = 6.dp))
+            Sub("Automatisch zuerst USB, dann VPN und Heimnetz. Direkte Bluetooth-Kopplung am PC einmalig manuell starten.")
         }
         Spacer(Modifier.height(12.dp))
 

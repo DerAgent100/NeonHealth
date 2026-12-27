@@ -32,6 +32,7 @@ kotlin {
             dependsOn(commonMain)
         }
         val androidMain by getting {
+            kotlin.srcDir("src/bandShared/kotlin")
             dependsOn(jvmShared)
             dependencies {
                 api(libs.kotlinx.coroutines.android)
@@ -43,8 +44,10 @@ kotlin {
             }
         }
         val desktopMain by getting {
+            kotlin.srcDir("src/bandShared/kotlin")
             dependsOn(jvmShared)
             dependencies {
+                implementation(project(":bandDesktop"))
                 api(compose.desktop.currentOs)
                 api(libs.kotlinx.coroutines.swing)
             }

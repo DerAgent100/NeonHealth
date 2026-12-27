@@ -29,6 +29,16 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     override val canReadHealth = true
     override val canUseBand = true
 
+    override fun vpnFor(host: String): ((java.net.URL) -> java.net.HttpURLConnection)? {
+        if (!de.neonhealth.sync.ConnectionManager.privateHost(host)) return null
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        val network = cm.activeNetwork ?: return null
+        if (cm.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) != true) return null
+        val ip = java.net.InetAddress.getByName(host)
+        if (cm.getLinkProperties(network)?.routes?.none { it.matches(ip) } != false) return null
+        return { url -> network.openConnection(url, java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection }
+    }
+
     lateinit var app: AppContainer
     val health by lazy { HealthImporter(ctx, app.store) }
     val ble by lazy { BleHeartRate(ctx, { bpm -> app.onLiveHr(LiveHr(bpm, now(), "Band")) }, app.bandStatus) }
@@ -228,7 +238,38 @@ class AndroidHooks(private val ctx: Context) : PlatformHooks {
     }
 
     /** Hintergrunddienst starten, solange das Band verbunden sein soll. */
+    @Volatile private var pcLease = false
+    private var resumeJob: kotlinx.coroutines.Job? = null
+
+    override fun handoffToPC(release: Boolean) {
+        app.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            if (release && isHuaweiBand() && app.store.settings.value.bandActive && !huawei.uploadState.value.running) {
+                if (!pcLease) {
+                    pcLease = true
+                    huawei.disconnect()
+                    ctx.stopService(Intent(ctx, LiveService::class.java))
+                    app.connections.bluetoothStatus.value = "Band an PC übergeben"
+                }
+                resumeJob?.cancel()
+                resumeJob = app.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                    kotlinx.coroutines.delay(30_000)
+                    returnToPhone()
+                }
+            } else if (pcLease) {
+                resumeJob?.cancel()
+                returnToPhone()
+            }
+        }
+    }
+
+    private fun returnToPhone() {
+        pcLease = false
+        app.connections.bluetoothStatus.value = ""
+        refreshLiveService()
+    }
+
     override fun refreshLiveService() {
+        if (pcLease) return
         if (handingOff) return
         val s = app.store.settings.value
         val intent = Intent(ctx, LiveService::class.java)

@@ -14,7 +14,6 @@ import java.time.LocalDate
 object NeonPorts {
     const val SYNC_HTTP = 47810
     const val DISCOVERY = 47811
-    const val LIVE_RELAY = 47812
 }
 
 data class VrStatus(
@@ -73,11 +72,6 @@ class VrChatController(
         }
     }
 
-    private fun relayTarget(): String? {
-        val st = s()
-        return if (!isDesktop && st.oscRoute == OscRoute.VIA_PC && st.pcHost.isNotBlank()) st.pcHost else null
-    }
-
     private fun launchLoops(): List<Job> = listOf(
         // Herzschlag: HR + isHRBeat im Takt des Pulses
         scope.launch(Dispatchers.IO) {
@@ -90,20 +84,6 @@ class VrChatController(
                     send(target, "/avatar/parameters/isHRBeat", beat)
                     delay((60_000L / hr.bpm.coerceIn(30, 220)))
                 } else delay(500)
-            }
-        },
-        // Weiterleitung an die PC-App
-        scope.launch(Dispatchers.IO) {
-            while (isActive) {
-                val hr = freshHr()
-                val host = relayTarget()
-                if (hr != null && host != null) {
-                    runCatching {
-                        udp.send(host, NeonPorts.LIVE_RELAY, """{"bpm":${hr.bpm},"t":${hr.at}}""".toByteArray())
-                        _status.update { it.copy(target = "PC-App · $host", lastSent = "Puls ${hr.bpm} → PC-App", lastAt = now(), error = "") }
-                    }.onFailure { e -> _status.update { it.copy(error = e.message ?: "Senden fehlgeschlagen") } }
-                }
-                delay(1_000)
             }
         },
         // Chatbox

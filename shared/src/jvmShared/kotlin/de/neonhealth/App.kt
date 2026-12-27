@@ -146,9 +146,8 @@ private fun DesktopShell(app: AppContainer) {
                 lastPulse != null -> "Zuletzt ${lastPulse.bpm} bpm"
                 else -> "Kein Live-Puls"
             })
-            StatusLine(if (settings.lastLanSync > 0) c.good else c.muted, if (settings.lastLanSync > 0) "WLAN-Abgleich ${ago(settings.lastLanSync, tick)}" else "Noch kein WLAN-Abgleich")
-            StatusLine(if (settings.lastSyncError.isBlank() && settings.lastGitSync > 0) c.good else if (settings.lastSyncError.isNotBlank()) c.bad else c.muted,
-                if (settings.lastGitSync > 0) "GitHub ${ago(settings.lastGitSync, tick)}" else "GitHub nicht eingerichtet")
+            StatusLine(if (settings.lastLanSync > 0) c.good else c.muted, if (settings.lastLanSync > 0) "Abgleich ${ago(settings.lastLanSync, tick)}" else "Noch kein Abgleich")
+            StatusLine(c.muted, "Lokal · ${settings.route.label}")
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
         Box(Modifier.weight(1f).fillMaxHeight()) {

@@ -26,7 +26,7 @@ fun main() {
         val hooks = object : PlatformHooks { override val isDesktop = desktop }
         val app = AppContainer(dir, hooks)
         app.store.updateData { DemoData.build() }
-        app.store.updateSettings { it.copy(vrEnabled = true, bandName = "Band 9", pcHost = "192.168.178.24", syncPassword = "demo-passwort", githubOwner = "demo") }
+        app.store.updateSettings { it.copy(vrEnabled = true, bandName = "Band 9", pcHost = "192.168.178.24", syncPassword = "demo-passwort") }
         val nowT = System.currentTimeMillis()
         if (desktop) {
             ImageComposeScene(392, 748, Density(2f)) {

@@ -46,6 +46,8 @@ interface PlatformHooks {
 
     val scanResults: StateFlow<List<BandDevice>> get() = MutableStateFlow(emptyList())
 
+    fun vpnFor(host: String): ((java.net.URL) -> java.net.HttpURLConnection)? = null
+    fun handoffToPC(release: Boolean) {}
     fun requestHealthPermissions() {}
     suspend fun hasHealthPermissions(): Boolean = false
     /** Liest Health Connect und speichert die Daten. Gibt eine Statusmeldung zurück. */

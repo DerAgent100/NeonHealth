@@ -49,9 +49,9 @@ fun main(args: Array<String>) {
     val hooks = DesktopHooks()
     val app = AppContainer(DesktopHooks.dataDir(), hooks)
     AppContainer.instance = app
+    hooks.startBand(app)
     val lan = LanServer(app)
     lan.start()
-    app.sync.startPeriodic(app.scope)
     app.scope.launch {
         while (true) { runCatching { app.checkReminders() }; delay(60_000) }
     }

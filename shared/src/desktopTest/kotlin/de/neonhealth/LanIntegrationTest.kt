@@ -6,6 +6,8 @@ import de.neonhealth.model.EntryType
 import de.neonhealth.osc.Osc
 import de.neonhealth.osc.UdpSender
 import de.neonhealth.platform.PlatformHooks
+import de.neonhealth.sync.Link
+import de.neonhealth.sync.Route
 import de.neonhealth.sync.Crypto
 import de.neonhealth.sync.LanClient
 import de.neonhealth.sync.SyncException
@@ -62,6 +64,36 @@ class LanIntegrationTest {
             pc.coreNeon.pendingUntil.value = System.currentTimeMillis() + 60_000
             assertNull(neonReply("ACTIVE"))
             assertEquals(0L, pc.coreNeon.pendingUntil.value)
+
+            // Puls und Zifferblattstatus ohne Datenbanktransfer, veraltete Werte werden verworfen.
+            val timestamp = System.currentTimeMillis()
+            val link = Link(Route.USB, timestamp, true, 84, timestamp, true)
+            val quick = request.copy(link = link, neonStatus = "ACTIVE")
+            val result = Crypto.unpack(exchange(quick), "gemeinsam123")
+            assertEquals("probe", result.link?.responseTo)
+            assertTrue(result.entries.isEmpty())
+            assertEquals(84, pc.live.value?.bpm)
+            assertNull(pc.store.data.value.link)
+            exchange(quick.copy(link = link.copy(bpm = 95, measuredAt = timestamp - 40_000)))
+            assertEquals(84, pc.live.value?.bpm)
+            pc.store.updateSettings { it.copy(route = Route.VPN) }
+            assertFailsWith<SyncException> { exchange(quick) }
+            pc.store.updateSettings { it.copy(route = Route.AUTO) }
+            assertFailsWith<SyncException> { exchange(quick.copy(link = link.copy(sentAt = 1))) }
+
+            val band = link.copy(bandAddress = "02:00:00:00:00:01", bandName = "HUAWEI Band 8-Test")
+            fun handoff(message: Link) = Crypto.unpack(exchange(quick.copy(link = message)), "gemeinsam123").link!!
+            assertFalse(handoff(band).releaseBand)
+            assertEquals(band.bandAddress, pc.store.settings.value.bandAddress)
+            pc.store.updateSettings { it.copy(route = Route.BLUETOOTH) }
+            assertFalse(handoff(band.copy(bandAddress = "02:00:00:00:00:02")).releaseBand)
+            assertTrue(handoff(band).releaseBand)
+            assertEquals(0L, pc.connections.releaseConfirmed)
+            assertTrue(handoff(band.copy(band = false)).releaseBand)
+            assertTrue(pc.connections.releaseConfirmed >= timestamp)
+            pc.connections.bluetoothStatus.value = de.neonhealth.desktop.WindowsBand.FAILED
+            assertFalse(handoff(band).releaseBand)
+            assertEquals(84, pc.live.value?.bpm)
         } finally {
             server.stop()
             pcDir.deleteRecursively(); phoneDir.deleteRecursively()

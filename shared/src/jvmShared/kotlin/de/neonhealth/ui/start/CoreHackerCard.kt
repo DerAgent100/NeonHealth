@@ -41,17 +41,18 @@ private fun FaceCard(app: AppContainer, modifier: Modifier, tick: Long, neon: Bo
     val info by infoFlow.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     val settings by app.store.settings.collectAsState()
-    val pc = app.isDesktop
+    val pc = app.isDesktop && band != BandStatus.CONNECTED && settings.route != de.neonhealth.sync.Route.BLUETOOTH
     val waiting = deadline > tick
     val configured = settings.syncPassword.isNotBlank()
     val connected = band == BandStatus.CONNECTED
     var error by remember { mutableStateOf(false) }
     val status = when {
-        pc && !configured -> "WLAN-Abgleich in den Einstellungen einrichten"
-        pc && waiting -> "Am Handy jetzt ⟳ antippen"
+        pc && !configured -> "Abgleich in den Einstellungen einrichten"
+        pc && waiting -> "Warte auf das Handy …"
         pc && deadline != 0L -> "Auftrag abgelaufen"
         pc && report == 0L -> "Warte auf den ersten Handy-Abgleich"
         pc -> "Letzter Abgleich · ${state.label}"
+        app.isDesktop && !connected -> "Bluetooth · ${info.detail.ifBlank { band.text }}"
         info.state == "ERROR" -> "Anmeldung fehlgeschlagen. Zum erneuten Koppeln am Band bestätigen."
         info.state == "AUTHENTICATING" && info.detail == "Erstkopplung" -> "Bitte Kopplung am Band bestätigen"
         !connected -> "Huawei Band 8 · ${band.text}"
@@ -95,10 +96,10 @@ private fun FaceCard(app: AppContainer, modifier: Modifier, tick: Long, neon: Bo
                 app.coreNeon.pendingUntil.value = 0
                 face.pendingUntil.value = if (waiting) 0 else tick + BandFace.TIMEOUT
             }
-            Sub(if (neon) "Am Handy binnen zwei Minuten abgleichen. Fehlt Core Neon, wird es installiert."
+            Sub(if (neon) "Handy-App binnen zwei Minuten öffnen. Fehlt Core Neon, wird es installiert."
                 else "Der Auftrag gilt zwei Minuten. Das Zifferblatt muss installiert sein.")
         } else {
-            if (info.state == "ERROR" || info.state == "RECONNECTING") {
+            if (!app.isDesktop && (info.state == "ERROR" || info.state == "RECONNECTING")) {
                 PrimaryButton("Band erneut koppeln", Modifier.fillMaxWidth()) { app.hooks.pairBandAgain() }
             }
             val install = neon && state == BandFace.State.MISSING
@@ -117,7 +118,7 @@ private fun FaceCard(app: AppContainer, modifier: Modifier, tick: Long, neon: Bo
                 }
             }
             if (!transfer.running && transfer.message.isNotBlank() && transfer.progress != 100) Sub(transfer.message)
-            GhostButton("Huawei Health öffnen", Modifier.fillMaxWidth()) {
+            if (!app.isDesktop) GhostButton("Huawei Health öffnen", Modifier.fillMaxWidth()) {
                 error = !app.hooks.openHuaweiHealth()
             }
             if (error) Sub("Huawei Health nicht verfügbar oder Übertragung läuft.")

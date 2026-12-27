@@ -24,15 +24,13 @@ object Crypto {
     private val MAGIC = "NH1".toByteArray()
     private const val ITERATIONS = 120_000
     private val random = SecureRandom()
-    private val keyCache = HashMap<String, ByteArray>()
+
 
     private fun key(password: String, salt: ByteArray): ByteArray {
-        val cacheKey = password.hashCode().toString() + ":" + salt.joinToString("") { "%02x".format(it) }
-        synchronized(keyCache) { keyCache[cacheKey]?.let { return it } }
         val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256)
-        val k = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        synchronized(keyCache) { keyCache[cacheKey] = k }
-        return k
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally { spec.clearPassword() }
     }
 
     fun encrypt(plain: ByteArray, password: String): ByteArray {

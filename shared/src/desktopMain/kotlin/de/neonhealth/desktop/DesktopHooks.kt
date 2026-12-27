@@ -10,6 +10,18 @@ import java.net.NetworkInterface
 /** Windows-spezifische Funktionen. */
 class DesktopHooks : PlatformHooks {
     override val isDesktop = true
+    private lateinit var band: WindowsBand
+
+    fun startBand(app: de.neonhealth.AppContainer) {
+        band = WindowsBand(app)
+        band.start()
+    }
+    override val watchfaceUpload get() = band.transfer
+    override val bandInfo get() = band.details
+    override fun syncBand() = band.syncData()
+    override fun refreshWatchfaces() = band.refreshWatchfaces()
+    override fun activateCoreHacker() = band.activateCoreHacker()
+    override fun useCoreNeon() = band.useCoreNeon()
 
     override fun coreNeonPreview() = javaClass.getResourceAsStream("/watchfaces/core-neon.jpg")?.use {
         org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()

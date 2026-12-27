@@ -110,6 +110,7 @@ fun StartScreen(app: AppContainer, columns: Int) {
                 RoundIcon("⚙") { app.nav.go(Screen.Settings) }
             }
         }
+        ConnectionBar(app, tick)
         if (sync.message.isNotBlank() && !sync.running) Sub(sync.message, Modifier.padding(bottom = 10.dp))
 
         val tiles = mutableListOf<Pair<Int, @Composable (Modifier) -> Unit>>()
@@ -140,7 +141,7 @@ fun StartScreen(app: AppContainer, columns: Int) {
                     d?.restingHr?.let { "Ruhepuls $it" },
                     d?.maxHr?.let { "Max heute $it" },
                 )
-                Sub(parts.joinToString(" · ").ifBlank { if (app.isDesktop) "Live-Puls kommt vom Handy (WLAN)" else "Band in den Einstellungen verbinden" }, Modifier.padding(top = 6.dp))
+                Sub(parts.joinToString(" · ").ifBlank { if (app.isDesktop) "Puls vom Band oder Handy" else "Band in den Einstellungen verbinden" }, Modifier.padding(top = 6.dp))
             }
         }
 

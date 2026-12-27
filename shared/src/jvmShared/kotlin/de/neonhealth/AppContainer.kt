@@ -58,13 +58,15 @@ class AppContainer(dataDir: File, val hooks: PlatformHooks) {
     val bandStatus = MutableStateFlow(BandStatus.OFF)
     val coreHacker = de.neonhealth.platform.BandFace(de.neonhealth.platform.BandFace.HACKER)
     val coreNeon = de.neonhealth.platform.BandFace(de.neonhealth.platform.BandFace.NEON)
-    val sync = SyncManager(store, hooks.isDesktop, coreHacker, hooks::activateCoreHacker, coreNeon, hooks::useCoreNeon)
+    val connections = de.neonhealth.sync.ConnectionManager()
+    val sync = SyncManager(this)
     val vr = VrChatController(scope, store, live, hooks.isDesktop)
     val nav = Navigator()
     val isDesktop get() = hooks.isDesktop
 
     init {
         vr.start()
+        if (!isDesktop) sync.startPeriodic(scope)
     }
 
     /** Neuer Live-Pulswert (Band oder WLAN-Weiterleitung). */
